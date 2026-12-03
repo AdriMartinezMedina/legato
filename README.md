@@ -10,7 +10,7 @@ repertorio y partituras por instrumento, pagos, inventario, vacantes, plano de e
 **sociedad musical** con cuotas y remesas SEPA. Incluye una **API REST pública** con OpenAPI, un **servidor MCP** con
 OAuth 2.1 para asistentes de IA, PWA instalable y apps nativas con Capacitor.
 
-🌐 **Demo:** [legato-amm.vercel.app](https://legato-amm.vercel.app) · usuario `admin@legato.demo` · contraseña `legato-demo`
+🌐 **Demo:** [legato-gamma.vercel.app](https://legato-gamma.vercel.app) · usuario `admin@legato.demo` · contraseña `legato-demo`
 (los datos de ejemplo se reinician periódicamente).
 
 ## Documentación
