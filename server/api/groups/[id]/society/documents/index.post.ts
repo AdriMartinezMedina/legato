@@ -18,11 +18,7 @@ export default defineEventHandler(async (event) => {
   if (file.data.length > MAX_BYTES)
     throw createError({ statusCode: 413, statusMessage: 'El archivo supera los 10 MB' })
 
-  const filename = file
-    .filename!.split(/[\\/]/)
-    .pop()!
-    .replace(/[\x00-\x1f"]/g, '')
-    .slice(0, 120)
+  const filename = safeFilename(file.filename!)
 
   const ext = filename.split('.').pop()!.toLowerCase()
 

@@ -38,12 +38,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Instrumento desconocido' })
   }
 
-  const filename =
-    file
-      .filename!.split(/[\\/]/)
-      .pop()!
-      .replace(/[\x00-\x1f"]/g, '')
-      .slice(0, 120) || 'partitura.pdf'
+  const filename = safeFilename(file.filename!) || 'partitura.pdf'
 
   let instrument = instrumentId
 
