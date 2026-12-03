@@ -23,6 +23,7 @@ OAuth 2.1 para asistentes de IA, PWA instalable y apps nativas con Capacitor.
 | [docs/DESPLIEGUE.md](./docs/DESPLIEGUE.md) | Vercel, Docker, variables de entorno, backups y Stripe |
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | Plan para pasar de MVP a producto |
 | [mobile/README.md](./mobile/README.md) | Apps nativas Android e iOS |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Ramas (`master`, `develop`, `feature/*`) y cómo publicar |
 
 ## Puesta en marcha
 

@@ -17,7 +17,9 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
   `DEMO_RESET_TOKEN` del repositorio. También se lanza a mano desde la pestaña Actions.
 - Variables definidas en el proyecto de Vercel: `PORT=3000`, `LEGATO_BASE_URL` (URL pública), `TURSO_DATABASE_URL` y
   `TURSO_AUTH_TOKEN` (integración del Marketplace de Vercel).
-- Cada push a `main` despliega en producción (integración Git de Vercel).
+- Cada push a `master` (al publicar una versión) despliega en producción; `develop` y las ramas `feature/*`
+  generan despliegues de vista previa, sin las variables de producción (integración Git de Vercel). Ver
+  [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 **No es un despliegue de producción**: para datos reales usa una de las opciones siguientes, con disco persistente.
 
