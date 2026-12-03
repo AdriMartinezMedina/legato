@@ -5,7 +5,8 @@
 La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile.vercel`](../Dockerfile.vercel):
 
 - Misma build que producción, pero la BD vive en `/tmp` (efímera) y al arrancar se cargan los datos de ejemplo
-  (`scripts/demo-start.mjs` → `scripts/seed.mjs`). Cuando Vercel duerme el contenedor, los datos se reinician.
+  (`scripts/demo-start.mjs` → `scripts/seed.mjs`). Mientras se cargan, `server/middleware/demo-seeding.ts` responde 503 (con recarga automática) a
+  las visitas, para que nadie vea la demo vacía. Cuando Vercel duerme el contenedor, los datos se reinician.
 - `NUXT_PUBLIC_DEMO=1` muestra en `/login` un botón para entrar con la cuenta de demostración.
 - Variables definidas en el proyecto de Vercel: `PORT=3000` y `LEGATO_BASE_URL` (URL pública).
 - Cada push a `main` despliega en producción (integración Git de Vercel).
