@@ -1,5 +1,7 @@
 # Imagen para la demo pública en Vercel (Container runtime).
-# Igual que el Dockerfile de producción, pero con BD efímera en /tmp y datos de ejemplo al arrancar.
+# Igual que el Dockerfile de producción, con datos de ejemplo al arrancar. La BD es la de LEGATO_DB: en Vercel,
+# una URL libsql:// de Turso (variables LEGATO_DB y LEGATO_DB_TOKEN del proyecto) compartida por todas las
+# instancias; sin ella, un archivo efímero en /tmp por instancia.
 FROM node:24-slim AS build
 WORKDIR /app
 COPY package*.json ./
@@ -8,6 +10,8 @@ COPY . .
 RUN npx nuxt prepare && npm run build
 
 FROM node:24-slim
+# Certificados raíz del sistema: el cliente nativo de libsql (Turso) los necesita para TLS
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
@@ -19,6 +23,8 @@ ENV NODE_ENV=production \
     LEGATO_MAIL_TRANSPORT=log \
     NUXT_PUBLIC_DEMO=1
 COPY --from=build /app/.output ./.output
+# Binario nativo de libsql (BD remota Turso): se carga con require dinámico y la build no lo incluye sola
+COPY --from=build /app/node_modules/@libsql ./.output/server/node_modules/@libsql
 COPY scripts ./scripts
 USER node
 EXPOSE 3000

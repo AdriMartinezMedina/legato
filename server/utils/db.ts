@@ -2,8 +2,32 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import LibsqlDatabase from 'libsql'
 
-let db: DatabaseSync | undefined
+/** Lo que el resto del servidor usa de la BD: igual en node:sqlite y en libsql (ambos síncronos). */
+interface Statement {
+  all(...params: unknown[]): unknown[]
+  get(...params: unknown[]): unknown
+  run(...params: unknown[]): { changes: number | bigint; lastInsertRowid: number | bigint }
+}
+export interface Db {
+  exec(sql: string): unknown
+  prepare(sql: string): Statement
+}
+
+let db: Db | undefined
+
+/** `LEGATO_DB` con `libsql://`, `http(s)://` o `ws(s)://` es una BD remota (Turso / sqld). */
+export const isRemoteDb = (target: string) => /^(libsql|https?|wss?):\/\//.test(target)
+
+function open(target: string): Db {
+  if (isRemoteDb(target))
+    return new LibsqlDatabase(target, { authToken: process.env.LEGATO_DB_TOKEN }) as unknown as Db
+  if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true })
+  const local = new DatabaseSync(target)
+  local.exec('PRAGMA journal_mode = WAL')
+  return local
+}
 
 export const uid = () => randomUUID()
 
@@ -30,12 +54,10 @@ const INSTRUMENTS: [string, string][] = [
   ['direccion', 'Dirección'],
 ]
 
-export function useDb(): DatabaseSync {
+export function useDb(): Db {
   if (db) return db
-  const file = process.env.LEGATO_DB || './data/legato.db'
-  if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
-  db = new DatabaseSync(file)
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+  db = open(process.env.LEGATO_DB || './data/legato.db')
+  db.exec('PRAGMA foreign_keys = ON')
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,

@@ -48,8 +48,10 @@ docs/                     Esta documentación
   permisos (`requirePermission(event, 'Payments')`) y ejecuta SQL parametrizado con los helpers `one`, `all` y `run`.
 - **Permisos por agrupación.** Roles `admin | member | guest` más permisos granulares de admin (`Events`, `Members`,
   `Payments`, `Society`...). Un miembro raso solo ve sus propios pagos, asignaciones y respuestas.
-- **SQLite embebido.** Sin servidor de BD ni ORM: menos piezas y arranque instantáneo. Consecuencia: **una sola
-  instancia**, y el rate limit vive en memoria.
+- **SQLite embebido.** Sin servidor de BD ni ORM: menos piezas y arranque instantáneo. Con archivo local, **una sola
+  instancia**. Para escalar (o en Vercel, que reparte entre instancias), `LEGATO_DB` admite una URL de **Turso**: el
+  cliente `libsql` tiene la misma API síncrona que `node:sqlite`, así que solo cambia `open()` en
+  `server/utils/db.ts`. El rate limit sigue en memoria de cada instancia.
 - **Migraciones idempotentes en código.** `useDb()` crea las tablas con `CREATE TABLE IF NOT EXISTS` y añade
   columnas nuevas al arrancar; no hay paso manual de migración.
 - **Colas en BD.** Emails (`email_outbox`) y push (`push_outbox`) se encolan en la misma transacción que el cambio y

@@ -4,17 +4,22 @@
 
 La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile.vercel`](../Dockerfile.vercel):
 
-- Misma build que producción, pero la BD vive en `/tmp` (efímera) y al arrancar se cargan los datos de ejemplo
-  (`scripts/demo-start.mjs` → `scripts/seed.mjs`). Mientras se cargan, `server/middleware/demo-seeding.ts` responde 503 (con recarga automática) a
-  las visitas, para que nadie vea la demo vacía. Cuando Vercel duerme el contenedor, los datos se reinician.
+- Misma build que producción. Vercel reparte las peticiones entre **varias instancias** del contenedor, así que la
+  BD no puede ser un archivo local: la demo usa **Turso** (libSQL, compatible con SQLite) con `LEGATO_DB=libsql://...`
+  y `LEGATO_DB_TOKEN`, compartida por todas. Sin esas variables cae a un archivo efímero en `/tmp` por instancia
+  (las sesiones se pierden al cambiar de instancia).
+- Al arrancar se cargan los datos de ejemplo si no existen (`scripts/demo-start.mjs` → `scripts/seed.mjs`, idempotente).
+  Mientras tanto, `server/middleware/demo-seeding.ts` responde 503 (con recarga automática) a las visitas.
 - `NUXT_PUBLIC_DEMO=1` muestra en `/login` un botón para entrar con la cuenta de demostración.
-- Variables definidas en el proyecto de Vercel: `PORT=3000` y `LEGATO_BASE_URL` (URL pública).
+- Variables definidas en el proyecto de Vercel: `PORT=3000`, `LEGATO_BASE_URL` (URL pública), `LEGATO_DB` y
+  `LEGATO_DB_TOKEN` (Turso, integración del Marketplace de Vercel).
 - Cada push a `main` despliega en producción (integración Git de Vercel).
 
 **No es un despliegue de producción**: para datos reales usa una de las opciones siguientes, con disco persistente.
 
-
-Legato es una única aplicación Node (Nuxt/Nitro) con base de datos SQLite en un archivo. Requiere **Node 24** (usa `node:sqlite`). Funciona como **una sola instancia**: no la escales horizontalmente, y los límites de peticiones viven en memoria.
+Legato es una única aplicación Node (Nuxt/Nitro) con base de datos SQLite en un archivo. Requiere **Node 24** (usa `node:sqlite`). Con un archivo SQLite funciona como **una sola instancia**: no la escales horizontalmente. Para varias instancias,
+apunta `LEGATO_DB` a una BD libSQL remota (Turso); los límites de peticiones siguen viviendo en memoria de cada
+instancia.
 
 ## 1. Opción A: Docker (recomendada)
 
@@ -50,26 +55,27 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 
 ## 4. Variables de entorno
 
-| Variable                                                                | Descripción                                                         | Por defecto                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------- |
-| `LEGATO_DB`                                                             | Ruta del archivo SQLite                                             | `./data/legato.db`               |
-| `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                       | `http://localhost:3000`          |
-| `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                    | `1` en producción                |
-| `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                    | desactivado                      |
-| `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                        | desactivado                      |
-| `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                          | 120                              |
-| `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                           | 10                               |
-| `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                   | 30                               |
-| `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                    | 10                               |
-| `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                 | activo                           |
-| `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)            | desactivado                      |
-| `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text`)             | sin envío                        |
-| `LEGATO_MAIL_TRANSPORT`                                                 | `log` vuelca los emails al log                                      | —                                |
-| `LEGATO_MAIL_FROM`                                                      | Remitente                                                           | `Legato <no-reply@legato.local>` |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                         | sin facturación                  |
-| `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)              | heurística                       |
-| `LEGATO_VAPID_PUBLIC` / `LEGATO_VAPID_PRIVATE` / `LEGATO_VAPID_SUBJECT` | Claves Web Push (`subject` = `mailto:…`)                            | se generan y guardan en la BD    |
-| `LEGATO_FCM_SERVICE_ACCOUNT`                                            | JSON (o ruta) de la cuenta de servicio de Firebase para push nativo | sin push nativo                  |
+| Variable                                                                | Descripción                                                             | Por defecto                      |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------- |
+| `LEGATO_DB`                                                             | Ruta del archivo SQLite, o URL `libsql://` / `https://` de Turso o sqld | `./data/legato.db`               |
+| `LEGATO_DB_TOKEN`                                                       | Token de acceso de la BD remota (Turso)                                 | —                                |
+| `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                           | `http://localhost:3000`          |
+| `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                        | `1` en producción                |
+| `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                        | desactivado                      |
+| `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                            | desactivado                      |
+| `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                              | 120                              |
+| `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                               | 10                               |
+| `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                       | 30                               |
+| `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                        | 10                               |
+| `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                     | activo                           |
+| `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                | desactivado                      |
+| `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text`)                 | sin envío                        |
+| `LEGATO_MAIL_TRANSPORT`                                                 | `log` vuelca los emails al log                                          | —                                |
+| `LEGATO_MAIL_FROM`                                                      | Remitente                                                               | `Legato <no-reply@legato.local>` |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                             | sin facturación                  |
+| `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)                  | heurística                       |
+| `LEGATO_VAPID_PUBLIC` / `LEGATO_VAPID_PRIVATE` / `LEGATO_VAPID_SUBJECT` | Claves Web Push (`subject` = `mailto:…`)                                | se generan y guardan en la BD    |
+| `LEGATO_FCM_SERVICE_ACCOUNT`                                            | JSON (o ruta) de la cuenta de servicio de Firebase para push nativo     | sin push nativo                  |
 
 Push web: necesita HTTPS y que el servidor salga a Internet hacia los servicios push de los navegadores. Si cambias las claves VAPID, los usuarios deberán reactivar las notificaciones. No definas `LEGATO_PUSH_ALLOW_HTTP` en producción (solo tests).
 

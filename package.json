@@ -25,6 +25,7 @@
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "libsql": "^0.5.29",
     "nuxt": "^4.7.0",
     "qrcode": "^1.5.4",
     "vue": "^3.5.46",
