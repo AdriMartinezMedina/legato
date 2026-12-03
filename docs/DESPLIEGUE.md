@@ -11,6 +11,10 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
 - Al arrancar se cargan los datos de ejemplo si no existen (`scripts/demo-start.mjs` → `scripts/seed.mjs`, idempotente).
   Mientras tanto, `server/middleware/demo-seeding.ts` responde 503 (con recarga automática) a las visitas.
 - `NUXT_PUBLIC_DEMO=1` muestra en `/login` un botón para entrar con la cuenta de demostración.
+- **Reinicio diario** (04:00 UTC, `.github/workflows/demo-reset.yml`): `POST /api/demo/reset` con la cabecera
+  `x-demo-reset-token` vacía la BD (salvo el catálogo de instrumentos) y vuelve a cargar los datos de ejemplo. Solo
+  existe si el proyecto de Vercel tiene `LEGATO_DEMO_RESET_TOKEN` (si no, 404); el mismo valor va en el secreto
+  `DEMO_RESET_TOKEN` del repositorio. También se lanza a mano desde la pestaña Actions.
 - Variables definidas en el proyecto de Vercel: `PORT=3000`, `LEGATO_BASE_URL` (URL pública), `TURSO_DATABASE_URL` y
   `TURSO_AUTH_TOKEN` (integración del Marketplace de Vercel).
 - Cada push a `main` despliega en producción (integración Git de Vercel).

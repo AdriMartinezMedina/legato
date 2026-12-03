@@ -1,0 +1,25 @@
+name: Reinicio de la demo
+
+# Cada día vacía la BD compartida de la demo pública y vuelve a cargar los datos de ejemplo,
+# para que los cambios de los visitantes no se acumulen. También se puede lanzar a mano.
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Reiniciar datos de ejemplo
+        env:
+          TOKEN: ${{ secrets.DEMO_RESET_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::notice::Falta el secreto DEMO_RESET_TOKEN; no se reinicia."; exit 0; fi
+          curl --fail-with-body --silent --show-error --max-time 180 \
+            --retry 5 --retry-all-errors --retry-delay 15 \
+            -X POST "https://legato-gamma.vercel.app/api/demo/reset" \
+            -H "x-demo-reset-token: $TOKEN"
