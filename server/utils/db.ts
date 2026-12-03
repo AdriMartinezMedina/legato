@@ -22,7 +22,9 @@ export const isRemoteDb = (target: string) => /^(libsql|https?|wss?):\/\//.test(
 
 function open(target: string): Db {
   if (isRemoteDb(target))
-    return new LibsqlDatabase(target, { authToken: process.env.LEGATO_DB_TOKEN }) as unknown as Db
+    return new LibsqlDatabase(target, {
+      authToken: process.env.LEGATO_DB_TOKEN || process.env.TURSO_AUTH_TOKEN,
+    }) as unknown as Db
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true })
   const local = new DatabaseSync(target)
   local.exec('PRAGMA journal_mode = WAL')
@@ -56,7 +58,8 @@ const INSTRUMENTS: [string, string][] = [
 
 export function useDb(): Db {
   if (db) return db
-  db = open(process.env.LEGATO_DB || './data/legato.db')
+  // TURSO_DATABASE_URL (la crea la integración de Turso en Vercel) manda sobre el LEGATO_DB de la imagen
+  db = open(process.env.TURSO_DATABASE_URL || process.env.LEGATO_DB || './data/legato.db')
   db.exec('PRAGMA foreign_keys = ON')
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (

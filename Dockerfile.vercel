@@ -1,6 +1,6 @@
 # Imagen para la demo pública en Vercel (Container runtime).
 # Igual que el Dockerfile de producción, con datos de ejemplo al arrancar. La BD es la de LEGATO_DB: en Vercel,
-# una URL libsql:// de Turso (variables LEGATO_DB y LEGATO_DB_TOKEN del proyecto) compartida por todas las
+# una URL libsql:// de Turso (TURSO_DATABASE_URL y TURSO_AUTH_TOKEN, de la integración de Turso) compartida por todas las
 # instancias; sin ella, un archivo efímero en /tmp por instancia.
 FROM node:24-slim AS build
 WORKDIR /app
