@@ -1,0 +1,9 @@
+node_modules
+.nuxt
+.output
+data
+mobile/android
+mobile/ios
+mobile/node_modules
+package-lock.json
+public/sw.js

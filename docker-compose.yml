@@ -1,0 +1,23 @@
+services:
+  legato:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - legato-data:/data
+    environment:
+      LEGATO_BASE_URL: https://legato.tudominio.com
+      LEGATO_SECURE_COOKIES: '1'
+      LEGATO_HSTS: '1'
+      LEGATO_TRUST_PROXY: '1'
+      LEGATO_CRON_SECRET: cambia-esto-por-un-secreto-largo
+      # LEGATO_MAIL_WEBHOOK: https://tu-servicio-de-email/send
+      # LEGATO_MAIL_FROM: "Legato <no-reply@tudominio.com>"
+      # STRIPE_SECRET_KEY: sk_live_...
+      # STRIPE_WEBHOOK_SECRET: whsec_...
+      # LEGATO_AI_URL: https://api.openai.com/v1/chat/completions
+      # LEGATO_AI_KEY: ...
+
+volumes:
+  legato-data:

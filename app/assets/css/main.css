@@ -1,0 +1,258 @@
+:root {
+  --bg: #f6f4ef;
+  --fg: #1f2430;
+  --muted: #6b7280;
+  --brand: #7c3aed;
+  --card: #fff;
+  --line: #e5e1d8;
+  --red: #dc2626;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14151a;
+    --fg: #ececf1;
+    --muted: #9ca3af;
+    --card: #1d1f27;
+    --line: #2d303b;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  color: var(--brand);
+  text-decoration: none;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  display: block;
+  color: inherit;
+}
+.narrow {
+  max-width: 380px;
+  margin: 3rem auto;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.between {
+  justify-content: space-between;
+}
+.grow {
+  flex: 1;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+input,
+select,
+textarea {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+button {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+button.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+button.danger {
+  color: var(--red);
+  border-color: var(--red);
+  margin-top: 1rem;
+}
+button.on {
+  background: var(--brand);
+  color: #fff;
+}
+button.link {
+  border: 0;
+  background: none;
+  color: var(--brand);
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.error {
+  color: var(--red);
+}
+.badge {
+  background: var(--line);
+  border-radius: 99px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+  margin-left: 0.4rem;
+}
+.badge.red {
+  background: var(--red);
+  color: #fff;
+}
+.tabs {
+  display: flex;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  margin: 1rem 0;
+}
+.tabs a {
+  padding: 0.5rem 0;
+  color: var(--muted);
+}
+.tabs a.active {
+  color: var(--brand);
+  border-bottom: 2px solid var(--brand);
+}
+.list {
+  list-style: none;
+  padding: 0;
+}
+.list li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  margin: 0.5rem 0;
+}
+.list li a {
+  color: inherit;
+}
+.cancelled {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.stage {
+  position: relative;
+  height: 320px;
+  margin-top: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: var(--brand);
+  color: #fff;
+  border-radius: 99px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+.guide-banner {
+  margin: 1rem 0;
+}
+.question {
+  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.opt,
+label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+@media (max-width: 640px) {
+  .top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+  }
+  .top nav {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .container {
+    padding: 1rem;
+  }
+  .tabs {
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+  .list li {
+    flex-wrap: wrap;
+  }
+  button,
+  input,
+  select {
+    min-height: 2.5rem;
+  }
+}

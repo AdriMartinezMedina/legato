@@ -1,0 +1,67 @@
+const MAX_BYTES = 10 * 1024 * 1024
+
+const EXT = new Set(['pdf', 'docx', 'xlsx', 'odt', 'txt', 'png', 'jpg', 'jpeg'])
+
+export default defineEventHandler(async (event) => {
+  const m = requirePermission(event, 'Society')
+
+  if (Number(getHeader(event, 'content-length') ?? 0) > MAX_BYTES + 8192)
+    throw createError({ statusCode: 413, statusMessage: 'El archivo supera los 10 MB' })
+
+  const parts = await readMultipartFormData(event)
+
+  const file = parts?.find((p) => p.name === 'file' && p.filename)
+
+  if (!file)
+    throw createError({ statusCode: 400, statusMessage: 'Falta el archivo (campo "file")' })
+
+  if (file.data.length > MAX_BYTES)
+    throw createError({ statusCode: 413, statusMessage: 'El archivo supera los 10 MB' })
+
+  const filename = file
+    .filename!.split(/[\\/]/)
+    .pop()!
+    .replace(/[\x00-\x1f"]/g, '')
+    .slice(0, 120)
+
+  const ext = filename.split('.').pop()!.toLowerCase()
+
+  if (!filename.includes('.') || !EXT.has(ext))
+    throw createError({ statusCode: 415, statusMessage: 'Tipo de archivo no permitido' })
+
+  const field = (n: string) =>
+    parts
+      ?.find((p) => p.name === n)
+      ?.data.toString()
+      .trim()
+
+  const visibility = field('visibility') || 'admins'
+
+  if (!['admins', 'board', 'members'].includes(visibility))
+    throw createError({ statusCode: 400, statusMessage: 'Visibilidad no válida' })
+
+  const kind = field('kind') || 'document'
+
+  if (!['document', 'minutes', 'statutes'].includes(kind))
+    throw createError({ statusCode: 400, statusMessage: 'Tipo de documento no válido' })
+
+  const title = (field('title') || filename).slice(0, 140)
+
+  const id = uid()
+
+  run(
+    'INSERT INTO society_documents (id, group_id, title, kind, visibility, filename, size, data) VALUES (?,?,?,?,?,?,?,?)',
+    id,
+    m.group_id,
+    title,
+    kind,
+    visibility,
+    filename,
+    file.data.length,
+    file.data,
+  )
+
+  setResponseStatus(event, 201)
+
+  return { data: { id, title, kind, visibility, filename, size: file.data.length } }
+})

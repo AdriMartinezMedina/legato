@@ -1,0 +1,25 @@
+# Imagen para la demo pública en Vercel (Container runtime).
+# Igual que el Dockerfile de producción, pero con BD efímera en /tmp y datos de ejemplo al arrancar.
+FROM node:24-slim AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --ignore-scripts
+COPY . .
+RUN npx nuxt prepare && npm run build
+
+FROM node:24-slim
+WORKDIR /app
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    LEGATO_DB=/tmp/legato.db \
+    LEGATO_TRUST_PROXY=1 \
+    LEGATO_SECURE_COOKIES=1 \
+    LEGATO_HSTS=1 \
+    LEGATO_MAIL_TRANSPORT=log \
+    NUXT_PUBLIC_DEMO=1
+COPY --from=build /app/.output ./.output
+COPY scripts ./scripts
+USER node
+EXPOSE 3000
+CMD ["node", "scripts/demo-start.mjs"]

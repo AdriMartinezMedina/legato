@@ -1,0 +1,59 @@
+# Legato
+
+[![CI](https://github.com/AdriMartinezMedina/legato/actions/workflows/ci.yml/badge.svg)](https://github.com/AdriMartinezMedina/legato/actions/workflows/ci.yml)
+![Nuxt 4](https://img.shields.io/badge/Nuxt-4-00DC82)
+![Node 24](https://img.shields.io/badge/Node-24-339933)
+![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57)
+
+**Software de gestión para bandas, coros y orquestas**: ensayos y actuaciones, asistencia (RSVP, QR y geolocalización),
+repertorio y partituras por instrumento, pagos, inventario, vacantes, plano de escenario y un módulo completo de
+**sociedad musical** con cuotas y remesas SEPA. Incluye una **API REST pública** con OpenAPI, un **servidor MCP** con
+OAuth 2.1 para asistentes de IA, PWA instalable y apps nativas con Capacitor.
+
+🌐 **Demo:** [legato-amm.vercel.app](https://legato-amm.vercel.app) · usuario `admin@legato.demo` · contraseña `legato-demo`
+(los datos de ejemplo se reinician periódicamente).
+
+## Documentación
+
+| Documento | Contenido |
+| --- | --- |
+| [docs/FUNCIONALIDADES.md](./docs/FUNCIONALIDADES.md) | Todas las funcionalidades, por fases |
+| [docs/TECNOLOGIAS.md](./docs/TECNOLOGIAS.md) | Lenguajes, stack, herramientas y por qué |
+| [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md) | Estructura de carpetas, capas, decisiones y tests |
+| [docs/DESPLIEGUE.md](./docs/DESPLIEGUE.md) | Vercel, Docker, variables de entorno, backups y Stripe |
+| [docs/ROADMAP.md](./docs/ROADMAP.md) | Plan para pasar de MVP a producto |
+| [mobile/README.md](./mobile/README.md) | Apps nativas Android e iOS |
+
+## Puesta en marcha
+
+Requisitos: **Node 24** (usa `node:sqlite`).
+
+```bash
+npm install
+npm run dev            # http://localhost:3000
+npm run seed           # en otra terminal: datos de ejemplo (servidor arrancado)
+```
+
+La base de datos se crea sola en `data/legato.db` (variable `LEGATO_DB` para cambiarla). Variables opcionales en
+[.env.example](./.env.example).
+
+## Scripts
+
+| Script | Acción |
+| --- | --- |
+| `npm run dev` / `build` / `preview` | Desarrollo, build de producción y previsualización |
+| `npm run lint` / `lint:fix` | ESLint |
+| `npm run format` | Prettier |
+| `npm test` | Tests (requiere `npm run build` antes; la primera vez `npx playwright install chromium`) |
+| `npm run seed` | Datos de ejemplo contra el servidor en marcha |
+
+## Calidad
+
+90 tests con `node:test` y Playwright sobre la build real: API, permisos y multi-tenant, seguridad (sesiones, rate limit,
+OAuth, SSRF), facturación con Stripe simulado, push, sociedad musical y e2e responsive en 5 dispositivos.
+GitHub Actions ejecuta lint, build y tests en cada push.
+
+## Autor
+
+**Adrián Martínez Medina** · [Portfolio](https://adrimartinezmedina.github.io/react-portfolio-cv/) ·
+[GitHub](https://github.com/AdriMartinezMedina) · Licencia [MIT](./LICENSE)

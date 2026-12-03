@@ -1,0 +1,126 @@
+# Despliegue de Legato
+
+## 0. Demo pública en Vercel
+
+La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile.vercel`](../Dockerfile.vercel):
+
+- Misma build que producción, pero la BD vive en `/tmp` (efímera) y al arrancar se cargan los datos de ejemplo
+  (`scripts/demo-start.mjs` → `scripts/seed.mjs`). Cuando Vercel duerme el contenedor, los datos se reinician.
+- `NUXT_PUBLIC_DEMO=1` muestra en `/login` un botón para entrar con la cuenta de demostración.
+- Variables definidas en el proyecto de Vercel: `PORT=3000` y `LEGATO_BASE_URL` (URL pública).
+- Cada push a `main` despliega en producción (integración Git de Vercel).
+
+**No es un despliegue de producción**: para datos reales usa una de las opciones siguientes, con disco persistente.
+
+
+Legato es una única aplicación Node (Nuxt/Nitro) con base de datos SQLite en un archivo. Requiere **Node 24** (usa `node:sqlite`). Funciona como **una sola instancia**: no la escales horizontalmente, y los límites de peticiones viven en memoria.
+
+## 1. Opción A: Docker (recomendada)
+
+```bash
+# edita docker-compose.yml: LEGATO_BASE_URL, LEGATO_CRON_SECRET, etc.
+docker compose up -d --build
+```
+
+La base de datos queda en el volumen `legato-data` (`/data/legato.db`). La app escucha en `127.0.0.1:3000`; publícala con un proxy inverso (sección 3).
+
+## 2. Opción B: Node directo
+
+```bash
+npm ci
+npm run build
+PORT=3000 HOST=127.0.0.1 NODE_ENV=production LEGATO_DB=/var/lib/legato/legato.db \
+  node .output/server/index.mjs
+```
+
+Ejecútalo bajo systemd o pm2 con reinicio automático. El directorio de `LEGATO_DB` debe ser escribible y persistente.
+
+## 3. Proxy inverso y HTTPS
+
+Termina TLS con Caddy o nginx y reenvía a `127.0.0.1:3000`. Con Caddy:
+
+```
+legato.tudominio.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la IP real del cliente; **solo** si el proxy sobrescribe `X-Forwarded-For`), `LEGATO_SECURE_COOKIES=1` y `LEGATO_HSTS=1`.
+
+## 4. Variables de entorno
+
+| Variable                                                                | Descripción                                                         | Por defecto                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------- |
+| `LEGATO_DB`                                                             | Ruta del archivo SQLite                                             | `./data/legato.db`               |
+| `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                       | `http://localhost:3000`          |
+| `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                    | `1` en producción                |
+| `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                    | desactivado                      |
+| `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                        | desactivado                      |
+| `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                          | 120                              |
+| `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                           | 10                               |
+| `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                   | 30                               |
+| `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                    | 10                               |
+| `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                 | activo                           |
+| `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)            | desactivado                      |
+| `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text`)             | sin envío                        |
+| `LEGATO_MAIL_TRANSPORT`                                                 | `log` vuelca los emails al log                                      | —                                |
+| `LEGATO_MAIL_FROM`                                                      | Remitente                                                           | `Legato <no-reply@legato.local>` |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                         | sin facturación                  |
+| `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)              | heurística                       |
+| `LEGATO_VAPID_PUBLIC` / `LEGATO_VAPID_PRIVATE` / `LEGATO_VAPID_SUBJECT` | Claves Web Push (`subject` = `mailto:…`)                            | se generan y guardan en la BD    |
+| `LEGATO_FCM_SERVICE_ACCOUNT`                                            | JSON (o ruta) de la cuenta de servicio de Firebase para push nativo | sin push nativo                  |
+
+Push web: necesita HTTPS y que el servidor salga a Internet hacia los servicios push de los navegadores. Si cambias las claves VAPID, los usuarios deberán reactivar las notificaciones. No definas `LEGATO_PUSH_ALLOW_HTTP` en producción (solo tests).
+
+## 5. Email
+
+Legato no habla SMTP: entrega cada email a un webhook (`LEGATO_MAIL_WEBHOOK`) con `{from,to,subject,text}`. Conéctalo a tu proveedor (Resend, Mailgun, SES, un pequeño relé propio…). Mientras no haya webhook los emails quedan en la bandeja de salida de la base de datos.
+
+## 6. Tareas programadas
+
+Por defecto corre un planificador interno (recordatorios, envío de emails, etc.). Si tu hosting duerme el proceso, usa un cron externo cada 5 minutos:
+
+```bash
+curl -fsS -X POST -H "x-cron-secret: $LEGATO_CRON_SECRET" https://legato.tudominio.com/api/jobs/run
+```
+
+## 7. Stripe
+
+1. Define `STRIPE_SECRET_KEY`.
+2. En Stripe crea un webhook a `https://legato.tudominio.com/api/billing/webhook` con los eventos `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.payment_failed`; copia su secreto en `STRIPE_WEBHOOK_SECRET`.
+3. Prueba con claves `sk_test_` antes de pasar a producción.
+
+## 8. Copias de seguridad
+
+La base es un solo archivo en modo WAL. Haz copias consistentes, no copies el archivo en caliente a ciegas:
+
+```bash
+sqlite3 /var/lib/legato/legato.db ".backup '/backups/legato-$(date +%F).db'"
+```
+
+Con Docker: `docker compose exec legato node -e "const {DatabaseSync}=require('node:sqlite');new DatabaseSync('/data/legato.db').exec(\"VACUUM INTO '/data/backup.db'\")"` y copia `backup.db` fuera. Programa la copia a diario y **prueba la restauración**. Los IBAN de los socios están en esa base: cifra y protege las copias.
+
+## 9. Primer arranque
+
+1. Abre la web y regístrate; crea tu agrupación (serás su administrador/propietario).
+2. Sigue la guía de **Primeros pasos** (`/welcome`).
+3. No ejecutes `npm run seed` en producción (son datos de demostración).
+
+## 10. App móvil (PWA y nativa)
+
+- **PWA**: con HTTPS, los usuarios pueden "Añadir a pantalla de inicio". No requiere nada más.
+- **Apps nativas** (Android/iOS): las compilas tú con el proyecto de [`mobile/`](../mobile/README.md), apuntando a la URL pública de tu despliegue (`LEGATO_APP_URL`). Cualquier actualización de la web llega a las apps sin republicarlas.
+
+## 11. Lista previa a producción
+
+- [ ] HTTPS activo; `LEGATO_SECURE_COOKIES=1`, `LEGATO_HSTS=1` (imprescindible también para la PWA y las apps nativas)
+- [ ] `LEGATO_BASE_URL` con la URL pública correcta
+- [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
+- [ ] Volumen persistente para `LEGATO_DB` y copia diaria probada
+- [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
+- [ ] Webhook de email configurado y probado
+- [ ] Stripe en modo live con webhook verificado (si cobras)
+- [ ] Una sola instancia en ejecución
+- [ ] `npm run build && npm test` en verde antes de cada despliegue
+- [ ] Datos de seeds ausentes
+- [ ] Aviso de privacidad/RGPD revisado (se tratan datos personales y bancarios)

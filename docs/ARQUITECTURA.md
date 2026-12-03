@@ -1,0 +1,74 @@
+# Arquitectura de Legato
+
+Legato es **una única aplicación Nuxt 4**: la interfaz (Vue, renderizada en servidor) y la API (Nitro) se despliegan
+juntas como un proceso Node con una base de datos SQLite en un archivo.
+
+```
+Navegador / PWA / app Capacitor ──┐
+Asistente IA (MCP + OAuth 2.1) ───┼──► Nitro (server/) ──► SQLite (node:sqlite, WAL)
+Integraciones (API v1 + API key) ─┘        │
+                                           ├──► Stripe (checkout, webhooks)
+                                           ├──► Web Push / FCM
+                                           └──► Webhook de email (cola email_outbox)
+```
+
+## Estructura de carpetas
+
+```
+app/                      Interfaz (Nuxt)
+  pages/                  Rutas por archivo: /groups/[id]/{events,members,payments,society,...}
+  components/             Componentes reutilizables (StageEditor: editor de plano drag & drop)
+  composables/            useAuth (sesión), useNotifications
+  middleware/             auth.global.ts: redirige a /login las rutas privadas
+  plugins/                Registro del service worker y de push (solo cliente)
+  utils/                  Lógica de cliente sin estado (onboarding, push)
+server/                   Backend (Nitro)
+  api/                    API interna de la app, un archivo por ruta y método (index.get.ts, [id].patch.ts...)
+    groups/[id]/...       Todo lo que cuelga de una agrupación: eventos, asistencia, pagos, sociedad...
+    v1/                   API pública versionada (API key / OAuth), contrato en /api/v1/openapi.json
+  routes/                 Rutas fuera de /api: MCP, OAuth 2.1, .well-known, feed iCal
+  middleware/security.ts  Cabeceras de seguridad y no-store en la API
+  plugins/jobs.ts         Planificador interno (recordatorios, colas de email y push)
+  utils/                  Dominio y servicios compartidos (auto-importados por Nitro)
+    db.ts                 Conexión, esquema (49 tablas) y migraciones idempotentes
+    auth.ts               Sesiones por cookie, hash scrypt, guards requireUser/requirePermission
+    apiauth.ts, oauth.ts  API keys, tokens OAuth, rate limit e idempotencia de la API v1
+    schemas.ts            Esquemas Zod de entrada
+    events.ts, society.ts, billing.ts, notify.ts, push.ts, scoreclassify.ts ...
+public/                   Manifest, iconos y service worker (sw.js)
+scripts/                  seed.mjs (datos de ejemplo), demo-start.mjs (demo en Vercel)
+tests/                    node:test + Playwright, cada archivo arranca su servidor con su propia BD
+mobile/                   Proyecto Capacitor (Android/iOS) que envuelve la web desplegada
+docs/                     Esta documentación
+```
+
+## Decisiones de diseño
+
+- **Handlers finos, utilidades de dominio compartidas.** Cada handler valida con Zod (`parseBody`), comprueba
+  permisos (`requirePermission(event, 'Payments')`) y ejecuta SQL parametrizado con los helpers `one`, `all` y `run`.
+- **Permisos por agrupación.** Roles `admin | member | guest` más permisos granulares de admin (`Events`, `Members`,
+  `Payments`, `Society`...). Un miembro raso solo ve sus propios pagos, asignaciones y respuestas.
+- **SQLite embebido.** Sin servidor de BD ni ORM: menos piezas y arranque instantáneo. Consecuencia: **una sola
+  instancia**, y el rate limit vive en memoria.
+- **Migraciones idempotentes en código.** `useDb()` crea las tablas con `CREATE TABLE IF NOT EXISTS` y añade
+  columnas nuevas al arrancar; no hay paso manual de migración.
+- **Colas en BD.** Emails (`email_outbox`) y push (`push_outbox`) se encolan en la misma transacción que el cambio y
+  los procesa el planificador, o un cron externo vía `POST /api/jobs/run`.
+- **API pública separada de la interna.** `/api/v1` tiene contrato OpenAPI 3.1, paginación por cursor, `Idempotency-Key`,
+  `dryRun` y errores `{error, requestId}`; la interna puede cambiar libremente con la interfaz.
+- **MCP sobre la API v1.** El servidor MCP (`POST /mcp`) no tiene lógica propia: traduce herramientas a llamadas v1, así
+  que los permisos y validaciones son los mismos.
+- **Datos sensibles.** IBAN validados (mod-97) y enmascarados en la API; solo aparecen completos en el XML SEPA.
+
+## Tests
+
+`npm run build && npm test` arranca el servidor compilado una vez por archivo de test, con su propia base de datos
+(`data/test-*.db`), y prueba la API real: unitarios, permisos, seguridad (CSRF, rate limit, cabeceras), facturación con
+un Stripe simulado, push, sociedad musical y e2e responsive con Playwright.
+
+## Deuda técnica conocida
+
+- Muchas respuestas de la API se tipan como `any` en el cliente (ESLint lo marca como _warning_). Objetivo: tipos
+  compartidos entre `server/` y `app/`.
+- Textos de la interfaz en español y en el código (sin i18n).
+- Ver el plan completo en [ROADMAP.md](./ROADMAP.md).

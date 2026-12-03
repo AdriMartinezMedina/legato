@@ -1,0 +1,26 @@
+# Dependencias y builds
+node_modules
+.nuxt
+.output
+dist
+
+# Base de datos local y de tests
+data/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Registros y resultados de pruebas
+*.log
+test-results
+playwright-report
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+.vercel

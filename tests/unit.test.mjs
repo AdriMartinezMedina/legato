@@ -1,0 +1,204 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  expandRecurrence,
+  distanceMeters,
+  registerSchema,
+  loginSchema,
+  eventSchema,
+  communicationSchema,
+  paymentSchema,
+  checkinSchema,
+  layoutSchema,
+  voteSchema,
+  rsvpSchema,
+} from '../server/utils/schemas.ts'
+import { s256, validRedirectUri, normalizeScope, scopeToLevel } from '../server/utils/oauth.ts'
+import {
+  encodeCursor,
+  decodeCursor,
+  pageLimit,
+  hashKey,
+  newApiKey,
+} from '../server/utils/apiauth.ts'
+import { zonedToEpoch } from '../server/utils/notify.ts'
+import { allow } from '../server/utils/throttle.ts'
+
+test('expandRecurrence: semanal, quincenal, mensual y límites', () => {
+  assert.equal(expandRecurrence('2026-09-01T20:00:00', 'weekly', '2026-11-17T23:00:00').length, 12)
+  assert.deepEqual(expandRecurrence('2026-09-01T20:00:00', 'biweekly', '2026-09-30T00:00:00'), [
+    '2026-09-01T20:00:00',
+    '2026-09-15T20:00:00',
+    '2026-09-29T20:00:00',
+  ])
+  assert.deepEqual(expandRecurrence('2026-01-31T10:00:00', 'monthly', '2026-04-30T00:00:00'), [
+    '2026-01-31T10:00:00',
+    '2026-02-28T10:00:00',
+    '2026-03-31T10:00:00',
+  ])
+  assert.equal(expandRecurrence('2026-01-01T10:00:00', 'weekly', '2040-01-01T00:00:00').length, 50)
+  assert.deepEqual(expandRecurrence('2026-09-01T20:00:00', 'weekly', '2026-08-01T00:00:00'), [])
+  assert.deepEqual(expandRecurrence('2026-09-01T20:00:00', 'weekly', '2026-09-01T20:00:00'), [
+    '2026-09-01T20:00:00',
+  ])
+})
+
+test('expandRecurrence: la hora local no cambia al cruzar el cambio de hora', () => {
+  const dates = expandRecurrence('2026-10-20T20:00:00', 'weekly', '2026-11-10T23:00:00')
+  assert.ok(dates.every((d) => d.endsWith('T20:00:00')))
+})
+
+test('distanceMeters', () => {
+  assert.equal(distanceMeters(39.47, -0.376, 39.47, -0.376), 0)
+  assert.ok(Math.abs(distanceMeters(0, 0, 1, 0) - 111195) < 200)
+  assert.equal(
+    Math.round(distanceMeters(10, 10, 11, 12)),
+    Math.round(distanceMeters(11, 12, 10, 10)),
+  )
+  assert.ok(distanceMeters(39.4701, -0.3761, 39.47, -0.376) < 150)
+})
+
+test('schemas de entrada', () => {
+  assert.equal(
+    registerSchema.parse({ name: ' Ana ', email: ' ANA@X.ES ', password: 'password1' }).email,
+    'ana@x.es',
+  )
+  assert.equal(
+    registerSchema.safeParse({ name: 'a', email: 'a@x.es', password: 'short' }).success,
+    false,
+  )
+  assert.equal(
+    registerSchema.safeParse({ name: '', email: 'a@x.es', password: 'password1' }).success,
+    false,
+  )
+  assert.equal(loginSchema.safeParse({ email: "x' OR '1'='1", password: 'x' }).success, false)
+
+  const ev = { type: 'practice', title: 'E', startsAt: '2026-09-01T20:00:00' }
+  assert.equal(eventSchema.safeParse(ev).success, true)
+  assert.equal(eventSchema.parse(ev).timezone, 'Europe/Madrid')
+  for (const bad of [
+    { type: 'party' },
+    { title: '' },
+    { startsAt: 'mañana' },
+    { videoURL: 'no-url' },
+    { maxAttendance: 0 },
+    { location: { lat: 91, lng: 0 } },
+    { repeat: { frequency: 'daily', until: '2026-10-01T00:00:00' } },
+  ]) {
+    assert.equal(eventSchema.safeParse({ ...ev, ...bad }).success, false, JSON.stringify(bad))
+  }
+
+  assert.equal(
+    communicationSchema.safeParse({ format: 'survey', title: 't', options: ['a'] }).success,
+    false,
+  )
+  assert.equal(
+    communicationSchema.safeParse({ format: 'survey', title: 't', options: ['a', 'b'] }).success,
+    true,
+  )
+  assert.equal(communicationSchema.safeParse({ format: 'post', title: 't' }).success, true)
+
+  assert.equal(
+    paymentSchema.parse({ type: 'income', concept: 'c', amount: 5, currency: 'usd' }).currency,
+    'USD',
+  )
+  for (const amount of [0, -1, 1e8])
+    assert.equal(paymentSchema.safeParse({ type: 'income', concept: 'c', amount }).success, false)
+
+  assert.equal(checkinSchema.safeParse({ via: 'QR', token: 'short' }).success, false)
+  assert.equal(checkinSchema.safeParse({ via: 'GeoLoc', lat: 1, lng: 2 }).success, true)
+  assert.equal(checkinSchema.safeParse({ via: 'NFC' }).success, false)
+  assert.equal(
+    layoutSchema.safeParse({
+      name: 'n',
+      kind: 'parade',
+      positions: [{ membershipId: 'a', x: 101, y: 0 }],
+    }).success,
+    false,
+  )
+  assert.equal(voteSchema.safeParse({ optionIdx: -1 }).success, false)
+  assert.equal(rsvpSchema.safeParse({ forecast: 'maybe' }).success, false)
+})
+
+test('PKCE S256 (vector RFC 7636) y redirect URIs', () => {
+  assert.equal(
+    s256('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),
+    'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+  )
+  for (const ok of [
+    'https://claude.ai/api/mcp/auth_callback',
+    'http://localhost:8080/cb',
+    'http://127.0.0.1/cb',
+    'cursor://anysphere.cursor-retrieval/oauth/callback',
+  ])
+    assert.equal(validRedirectUri(ok), true, ok)
+  for (const bad of [
+    'http://evil.com/cb',
+    'javascript:alert(1)',
+    'data:text/html,x',
+    'https://a.com/cb#frag',
+    'no es url',
+    '',
+  ])
+    assert.equal(validRedirectUri(bad), false, bad)
+})
+
+test('scopes OAuth', () => {
+  assert.deepEqual(normalizeScope(undefined), ['public-api:read'])
+  assert.deepEqual(normalizeScope('public-api:read public-api:write'), [
+    'public-api:read',
+    'public-api:write',
+  ])
+  assert.equal(normalizeScope('admin'), null)
+  assert.equal(normalizeScope('public-api:read admin'), null)
+  assert.equal(scopeToLevel('public-api:read'), 'read')
+  assert.equal(scopeToLevel('public-api:read public-api:write'), 'write')
+})
+
+test('cursores, límites de página y claves', () => {
+  assert.deepEqual(decodeCursor(encodeCursor('2026-01-01T10:00:00', 'abc')), [
+    '2026-01-01T10:00:00',
+    'abc',
+  ])
+  assert.equal(decodeCursor('###'), null)
+  assert.equal(decodeCursor(Buffer.from('{"a":1}').toString('base64url')), null)
+  assert.equal(decodeCursor(undefined), null)
+  assert.equal(pageLimit({}), 20)
+  assert.equal(pageLimit({ limit: '0' }), 20)
+  assert.equal(pageLimit({ limit: '1000' }), 100)
+  assert.equal(pageLimit({ limit: '-5' }), 1)
+  assert.equal(pageLimit({ limit: 'abc' }), 20)
+  const k = newApiKey()
+  assert.match(k, /^lg_[0-9a-f]{48}$/)
+  assert.notEqual(newApiKey(), k)
+  assert.equal(hashKey(k).length, 64)
+  assert.notEqual(hashKey(k), k)
+})
+
+test('zonedToEpoch respeta horario de verano e invierno', () => {
+  assert.equal(
+    new Date(zonedToEpoch('2026-07-01T20:00:00', 'Europe/Madrid')).toISOString(),
+    '2026-07-01T18:00:00.000Z',
+  )
+  assert.equal(
+    new Date(zonedToEpoch('2026-12-01T20:00:00', 'Europe/Madrid')).toISOString(),
+    '2026-12-01T19:00:00.000Z',
+  )
+  assert.equal(
+    new Date(zonedToEpoch('2026-07-01T20:00:00', 'America/New_York')).toISOString(),
+    '2026-07-02T00:00:00.000Z',
+  )
+  assert.equal(
+    new Date(zonedToEpoch('2026-07-01T20:00:00', 'UTC')).toISOString(),
+    '2026-07-01T20:00:00.000Z',
+  )
+})
+
+test('límite de peticiones por ventana', () => {
+  const t = 1_000_000
+  assert.equal(allow('k1', 2, 1000, t), true)
+  assert.equal(allow('k1', 2, 1000, t + 1), true)
+  assert.equal(allow('k1', 2, 1000, t + 2), false)
+  assert.equal(allow('k2', 2, 1000, t + 2), true)
+  assert.equal(allow('k1', 2, 1000, t + 1001), true)
+})
