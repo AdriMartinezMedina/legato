@@ -1,18 +1,41 @@
 <template>
-  <form class="card narrow" @submit.prevent="submit">
-    <h1>Entrar en Legato</h1>
-    <p v-if="demo" class="card muted">
-      Demo con datos de ejemplo (se reinician periódicamente):
-      <button type="button" @click="fillDemo">usar admin@legato.demo / legato-demo</button>
+  <AuthLayout title="Entrar en Legato" subtitle="Accede a tus agrupaciones, ensayos y partituras.">
+    <div v-if="demo" class="notice">
+      <AppIcon name="info" />
+      <div class="stack-sm">
+        <span>Demo con datos de ejemplo (se reinician periódicamente).</span>
+        <button type="button" class="btn btn--sm" @click="fillDemo">
+          Usar admin@legato.demo / legato-demo
+        </button>
+      </div>
+    </div>
+    <form class="stack" @submit.prevent="submit">
+      <div class="field">
+        <label for="login-email">Email</label>
+        <input id="login-email" v-model="email" type="email" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="login-password">Contraseña</label>
+        <input
+          id="login-password"
+          v-model="password"
+          type="password"
+          required
+          autocomplete="current-password"
+        />
+      </div>
+      <p v-if="error" class="notice notice--danger" role="alert">
+        <AppIcon name="alert" />{{ error }}
+      </p>
+      <button class="btn btn--primary btn--block" :disabled="busy">
+        {{ busy ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+    <p class="muted" style="text-align: center">
+      ¿Sin cuenta? <NuxtLink to="/register">Regístrate gratis</NuxtLink> ·
+      <NuxtLink to="/pricing">Precios</NuxtLink>
     </p>
-    <label>Email<input v-model="email" type="email" required autocomplete="email" /></label>
-    <label
-      >Contraseña<input v-model="password" type="password" required autocomplete="current-password"
-    /></label>
-    <p v-if="error" class="error">{{ error }}</p>
-    <button class="primary" :disabled="busy">Entrar</button>
-    <p class="muted">¿Sin cuenta? <NuxtLink to="/register">Regístrate</NuxtLink></p>
-  </form>
+  </AuthLayout>
 </template>
 
 <script setup lang="ts">

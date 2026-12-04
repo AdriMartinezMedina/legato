@@ -1,20 +1,41 @@
 <template>
-  <form class="card narrow" @submit.prevent="submit">
-    <h1>Crear cuenta</h1>
-    <label>Nombre<input v-model="name" required /></label>
-    <label>Email<input v-model="email" type="email" required autocomplete="email" /></label>
-    <label
-      >Contraseña (mín. 8)<input
-        v-model="password"
-        type="password"
-        minlength="8"
-        required
-        autocomplete="new-password"
-    /></label>
-    <p v-if="error" class="error">{{ error }}</p>
-    <button class="primary" :disabled="busy">Registrarme</button>
-    <p class="muted">¿Ya tienes cuenta? <NuxtLink to="/login">Entra</NuxtLink></p>
-  </form>
+  <AuthLayout
+    title="Crear cuenta"
+    subtitle="Pon en marcha tu agrupación en un minuto, gratis para grupos pequeños."
+  >
+    <form class="stack" @submit.prevent="submit">
+      <div class="field">
+        <label for="reg-name">Nombre</label>
+        <input id="reg-name" v-model="name" required autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="reg-email">Email</label>
+        <input id="reg-email" v-model="email" type="email" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="reg-password">Contraseña</label>
+        <input
+          id="reg-password"
+          v-model="password"
+          type="password"
+          minlength="8"
+          required
+          autocomplete="new-password"
+          aria-describedby="reg-password-hint"
+        />
+        <span id="reg-password-hint" class="hint">Mínimo 8 caracteres.</span>
+      </div>
+      <p v-if="error" class="notice notice--danger" role="alert">
+        <AppIcon name="alert" />{{ error }}
+      </p>
+      <button class="btn btn--primary btn--block" :disabled="busy">
+        {{ busy ? 'Creando cuenta…' : 'Registrarme' }}
+      </button>
+    </form>
+    <p class="muted" style="text-align: center">
+      ¿Ya tienes cuenta? <NuxtLink to="/login">Entra</NuxtLink>
+    </p>
+  </AuthLayout>
 </template>
 
 <script setup lang="ts">

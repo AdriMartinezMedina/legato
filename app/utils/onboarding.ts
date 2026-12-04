@@ -1,7 +1,7 @@
 export const ONBOARDING_STEPS = [
   {
     key: 'members',
-    icon: '👥',
+    icon: 'users',
     title: 'Invita a tus músicos',
     text: 'Comparte el código de invitación o añade a los músicos tú mismo; podrán confirmar asistencia desde el móvil.',
     to: 'members',
@@ -9,15 +9,15 @@ export const ONBOARDING_STEPS = [
   },
   {
     key: 'event',
-    icon: '📅',
+    icon: 'calendar',
     title: 'Crea tu primer ensayo',
     text: 'Programa un ensayo o actuación, también con repetición semanal. Se avisará a todos y recogerás las confirmaciones.',
     to: '',
-    cta: 'Ir al calendario',
+    cta: 'Ir a la agenda',
   },
   {
     key: 'repertoire',
-    icon: '🎼',
+    icon: 'music',
     title: 'Monta el repertorio',
     text: 'Añade las obras que trabajáis, con compositor y etiquetas.',
     to: 'repertoire',
@@ -25,7 +25,7 @@ export const ONBOARDING_STEPS = [
   },
   {
     key: 'scores',
-    icon: '📄',
+    icon: 'file',
     title: 'Sube partituras',
     text: 'Sube los PDF y cada músico encontrará su particella. La clasificación por instrumento es automática.',
     to: 'repertoire',
@@ -33,7 +33,7 @@ export const ONBOARDING_STEPS = [
   },
   {
     key: 'communication',
-    icon: '📣',
+    icon: 'megaphone',
     title: 'Publica un comunicado',
     text: 'Informa al grupo o lanza una encuesta para decidir fechas o repertorio.',
     to: 'communications',
@@ -41,7 +41,7 @@ export const ONBOARDING_STEPS = [
   },
   {
     key: 'society',
-    icon: '🏛️',
+    icon: 'landmark',
     title: 'Sociedad musical (opcional)',
     text: 'Si gestionas socios: planes de cuota, mandatos SEPA, remesas y alta pública con tu propio enlace.',
     to: 'society',

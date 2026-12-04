@@ -1,6 +1,6 @@
 {
   "name": "legato",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Gestión para bandas, coros y orquestas: eventos, asistencia, repertorio, pagos, sociedad musical (SEPA), API REST y servidor MCP.",
@@ -33,6 +33,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@nuxt/eslint": "^1.17.0",
     "eslint": "^10.16.0",
     "playwright": "^1.65.1",
