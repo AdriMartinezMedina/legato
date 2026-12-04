@@ -40,7 +40,7 @@ function png(size, pixel) {
   ])
 }
 
-const BRAND = [0x6c, 0x5c, 0xe7, 255],
+const BRAND = [0x5b, 0x3f, 0xd1, 255],
   WHITE = [255, 255, 255, 255],
   CLEAR = [0, 0, 0, 0]
 // Corchea simplificada: cabeza elíptica + plica + bandera, dentro de la zona segura.

@@ -16,7 +16,7 @@
   },
   "scripts": {
     "icons": "node scripts/make-icons.mjs",
-    "assets": "npm run icons && capacitor-assets generate --iconBackgroundColor #6c5ce7 --splashBackgroundColor #6c5ce7",
+    "assets": "npm run icons && capacitor-assets generate --iconBackgroundColor #5b3fd1 --splashBackgroundColor #5b3fd1",
     "sync": "cap sync",
     "open:android": "cap open android",
     "open:ios": "cap open ios",

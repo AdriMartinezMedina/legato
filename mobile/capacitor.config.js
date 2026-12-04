@@ -10,10 +10,10 @@ module.exports = {
     cleartext: url.startsWith('http://'),
     allowNavigation: [new URL(url).host],
   },
-  ios: { contentInset: 'always', backgroundColor: '#6c5ce7' },
-  android: { backgroundColor: '#6c5ce7', allowMixedContent: false },
+  ios: { contentInset: 'always', backgroundColor: '#5b3fd1' },
+  android: { backgroundColor: '#5b3fd1', allowMixedContent: false },
   plugins: {
-    SplashScreen: { launchShowDuration: 800, backgroundColor: '#6c5ce7', showSpinner: false },
-    StatusBar: { style: 'LIGHT', backgroundColor: '#6c5ce7' },
+    SplashScreen: { launchShowDuration: 800, backgroundColor: '#5b3fd1', showSpinner: false },
+    StatusBar: { style: 'LIGHT', backgroundColor: '#5b3fd1' },
   },
 }
