@@ -1481,6 +1481,7 @@ dialog.dlg::backdrop {
   padding: 2px 14px;
 }
 .bottomnav .icon {
+  box-sizing: content-box;
   padding: 2px 14px;
 }
 .navlist {
@@ -1586,6 +1587,13 @@ dialog.dlg::backdrop {
   .shell--app {
     display: grid;
     grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    /* La columna lateral llega hasta abajo aunque la página sea más alta que la ventana */
+    background: linear-gradient(
+      to right,
+      var(--surface) calc(var(--sidebar-w) - 1px),
+      var(--line) calc(var(--sidebar-w) - 1px) var(--sidebar-w),
+      var(--bg) var(--sidebar-w)
+    );
   }
   .shell--app .topbar,
   .shell--app .bottomnav,
@@ -1725,4 +1733,52 @@ dialog.dlg::backdrop {
     animation: none !important;
     transition: none !important;
   }
+}
+.dlg__inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.dlg__inner > .dlg__body {
+  flex: 1;
+  min-height: 0;
+}
+@media (min-width: 1024px) {
+  .hide-desktop {
+    display: none !important;
+  }
+}
+@media (max-width: 1023px) {
+  .hide-touch {
+    display: none !important;
+  }
+}
+@media (max-width: 639px) {
+  .hide-mobile {
+    display: none !important;
+  }
+}
+@media (min-width: 640px) {
+  .only-mobile {
+    display: none !important;
+  }
+}
+.copy-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 4px 4px var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  min-width: 0;
+}
+.copy-field code {
+  flex: 1;
+  border: 0;
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
 }
