@@ -13,6 +13,21 @@ OAuth 2.1 para asistentes de IA, PWA instalable y apps nativas con Capacitor.
 🌐 **Demo:** [legato-gamma.vercel.app](https://legato-gamma.vercel.app) · usuario `admin@legato.demo` · contraseña `legato-demo`
 (los datos de ejemplo se reinician periódicamente).
 
+## Capturas
+
+![Agenda de la agrupación en escritorio](./docs/screenshots/group-home-desktop.webp)
+
+<p>
+  <img src="./docs/screenshots/event-attendance-mobile.webp" alt="Detalle de un evento con la convocatoria en móvil" width="24%">
+  <img src="./docs/screenshots/group-home-mobile-dark.webp" alt="Agenda en móvil, modo oscuro" width="24%">
+  <img src="./docs/screenshots/stage-plan-tablet.webp" alt="Editor de plano de escenario en tablet" width="47%">
+</p>
+
+![Sociedad musical en escritorio, modo oscuro](./docs/screenshots/society-desktop-dark.webp)
+
+El sistema visual, las decisiones de diseño y la comparativa antes/después están en
+[docs/REDISENO.md](./docs/REDISENO.md).
+
 ## Documentación
 
 | Documento | Contenido |
@@ -22,6 +37,7 @@ OAuth 2.1 para asistentes de IA, PWA instalable y apps nativas con Capacitor.
 | [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md) | Estructura de carpetas, capas, decisiones y tests |
 | [docs/DESPLIEGUE.md](./docs/DESPLIEGUE.md) | Vercel, Docker, variables de entorno, backups y Stripe |
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | Plan para pasar de MVP a producto |
+| [docs/REDISENO.md](./docs/REDISENO.md) | Sistema de diseño de la interfaz y rediseño 1.1 |
 | [mobile/README.md](./mobile/README.md) | Apps nativas Android e iOS |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Ramas (`master`, `develop`, `feature/*`) y cómo publicar |
 
