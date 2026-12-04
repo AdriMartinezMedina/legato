@@ -1,83 +1,146 @@
 <template>
-  <div>
-    <h2>Estadísticas de asistencia</h2>
-    <div class="row">
-      <label
-        >Temporada
-        <select v-model="seasonId">
+  <div class="page">
+    <PageHeader title="Estadísticas" subtitle="Asistencia por temporada o por periodo.">
+      <template v-if="isAdmin" #actions>
+        <button type="button" class="btn" @click="seasonsOpen = true">
+          <AppIcon name="calendar" />Temporadas
+        </button>
+      </template>
+    </PageHeader>
+
+    <div class="card filters">
+      <div class="field">
+        <label for="st-season">Temporada</label>
+        <select id="st-season" v-model="seasonId">
           <option value="">Todas</option>
           <option v-for="s in seasons" :key="s.id" :value="s.id">
-            {{ s.title }} ({{ s.startAt }} → {{ s.endAt }})
+            {{ s.title }} ({{ fmtDay(s.startAt) }} – {{ fmtDay(s.endAt) }})
           </option>
         </select>
-      </label>
-      <label>Desde<input v-model="from" type="date" :disabled="!!seasonId" /></label>
-      <label>Hasta<input v-model="to" type="date" :disabled="!!seasonId" /></label>
+      </div>
+      <div class="field">
+        <label for="st-from">Desde</label>
+        <input id="st-from" v-model="from" type="date" :disabled="!!seasonId" />
+      </div>
+      <div class="field">
+        <label for="st-to">Hasta</label>
+        <input id="st-to" v-model="to" type="date" :disabled="!!seasonId" />
+      </div>
     </div>
-    <details v-if="isAdmin" class="card">
-      <summary>Gestionar temporadas</summary>
-      <form class="row" @submit.prevent="addSeason">
-        <input v-model="sForm.title" placeholder="Temporada 2026/27" required />
-        <input v-model="sForm.startAt" type="date" required />
-        <input v-model="sForm.endAt" type="date" required />
-        <button class="primary">Añadir</button>
-      </form>
-      <p v-if="sError" class="error">{{ sError }}</p>
-      <ul>
+
+    <template v-if="stats">
+      <div class="stats">
+        <StatCard :value="`${stats.overall.attendanceRate} %`" label="Asistencia real" />
+        <StatCard label="Confirmados"
+          >{{ stats.overall.confirmed
+          }}<span class="of"> / {{ stats.overall.invited }}</span></StatCard
+        >
+        <StatCard :value="stats.overall.declined" label="Rechazos" />
+        <StatCard :value="stats.overall.pending" label="Sin respuesta" />
+      </div>
+
+      <section class="stack-sm">
+        <h2 class="section-title">Por músico</h2>
+        <div v-if="stats.members.length" class="table-wrap">
+          <table class="rtable">
+            <thead>
+              <tr>
+                <th>Músico</th>
+                <th class="n"><abbr title="Convocatorias">Conv.</abbr></th>
+                <th class="n"><abbr title="Confirmaciones">Conf.</abbr></th>
+                <th class="n"><abbr title="Rechazos">Rech.</abbr></th>
+                <th class="n"><abbr title="Presente">Pres.</abbr></th>
+                <th class="n"><abbr title="Ausente">Aus.</abbr></th>
+                <th>Asistencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="m in stats.members" :key="m.id">
+                <td class="primary-cell">{{ m.displayName }}</td>
+                <td class="n" data-label="Convocatorias">{{ m.invited }}</td>
+                <td class="n" data-label="Confirmaciones">{{ m.confirmed }}</td>
+                <td class="n" data-label="Rechazos">{{ m.declined }}</td>
+                <td class="n" data-label="Presente">{{ m.attended }}</td>
+                <td class="n" data-label="Ausente">{{ m.absent }}</td>
+                <td data-label="Asistencia">
+                  <span class="rate">
+                    <span class="bar bar--success" aria-hidden="true"
+                      ><span :style="{ width: m.attendanceRate + '%' }"
+                    /></span>
+                    <span class="num">{{ m.attendanceRate }} %</span>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <EmptyState
+          v-else
+          icon="chart"
+          title="Sin datos en este periodo"
+          text="Cambia la temporada o las fechas."
+        />
+      </section>
+
+      <section v-if="stats.declineReasons.length" class="card stack-sm">
+        <h2 class="card__title">Motivos de ausencia</h2>
+        <ul class="reasons">
+          <li v-for="r in stats.declineReasons" :key="r.reason">
+            <span class="reasons__label">{{ r.reason }}</span>
+            <span class="bar" aria-hidden="true"
+              ><span :style="{ width: (r.count / maxReason) * 100 + '%' }"
+            /></span>
+            <span class="num">{{ r.count }}</span>
+          </li>
+        </ul>
+      </section>
+    </template>
+
+    <AppDialog
+      v-if="isAdmin"
+      v-model:open="seasonsOpen"
+      title="Temporadas"
+      description="Agrupan los eventos para comparar la asistencia entre temporadas."
+    >
+      <ul v-if="seasons.length" class="rows">
         <li v-for="s in seasons" :key="s.id">
-          {{ s.title }} · {{ s.startAt }} → {{ s.endAt }}
-          <button class="link" @click="delSeason(s.id)">Eliminar</button>
+          <span class="grow stack-sm" style="gap: 0">
+            <span class="title">{{ s.title }}</span>
+            <span class="muted">{{ fmtDay(s.startAt) }} – {{ fmtDay(s.endAt) }}</span>
+          </span>
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm btn--icon"
+            :aria-label="`Eliminar ${s.title}`"
+            @click="delSeason(s)"
+          >
+            <AppIcon name="trash" :size="16" />
+          </button>
         </li>
       </ul>
-    </details>
-    <div v-if="stats" class="grid">
-      <div class="card">
-        <h3>{{ stats.overall.attendanceRate }}%</h3>
-        <p class="muted">Asistencia real</p>
-      </div>
-      <div class="card">
-        <h3>{{ stats.overall.confirmed }} / {{ stats.overall.invited }}</h3>
-        <p class="muted">Confirmados</p>
-      </div>
-      <div class="card">
-        <h3>{{ stats.overall.declined }}</h3>
-        <p class="muted">Rechazos</p>
-      </div>
-      <div class="card">
-        <h3>{{ stats.overall.pending }}</h3>
-        <p class="muted">Sin respuesta</p>
-      </div>
-    </div>
-    <table v-if="stats">
-      <thead>
-        <tr>
-          <th>Músico</th>
-          <th>Conv.</th>
-          <th>Conf.</th>
-          <th>Rech.</th>
-          <th>Pres.</th>
-          <th>Aus.</th>
-          <th>% asist.</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="m in stats.members" :key="m.id">
-          <td>{{ m.displayName }}</td>
-          <td>{{ m.invited }}</td>
-          <td>{{ m.confirmed }}</td>
-          <td>{{ m.declined }}</td>
-          <td>{{ m.attended }}</td>
-          <td>{{ m.absent }}</td>
-          <td>{{ m.attendanceRate }}%</td>
-        </tr>
-      </tbody>
-    </table>
-    <template v-if="stats?.declineReasons.length">
-      <h3>Motivos de ausencia</h3>
-      <ul>
-        <li v-for="r in stats.declineReasons" :key="r.reason">{{ r.reason }}: {{ r.count }}</li>
-      </ul>
-    </template>
+      <p v-else class="muted">Todavía no hay temporadas.</p>
+      <form class="card card--soft stack" @submit.prevent="addSeason">
+        <h3>Nueva temporada</h3>
+        <div class="field">
+          <label for="s-title">Nombre</label>
+          <input id="s-title" v-model="sForm.title" placeholder="Temporada 2026/27" required />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="s-start">Inicio</label>
+            <input id="s-start" v-model="sForm.startAt" type="date" required />
+          </div>
+          <div class="field">
+            <label for="s-end">Fin</label>
+            <input id="s-end" v-model="sForm.endAt" type="date" required />
+          </div>
+        </div>
+        <p v-if="sError" class="notice notice--danger" role="alert">
+          <AppIcon name="alert" />{{ sError }}
+        </p>
+        <button class="btn btn--primary"><AppIcon name="plus" />Añadir temporada</button>
+      </form>
+    </AppDialog>
   </div>
 </template>
 
@@ -85,9 +148,11 @@
 defineProps<{ group: any }>()
 const id = useRoute().params.id as string
 const headers = useRequestHeaders(['cookie'])
+const { ask } = useUi()
 const from = ref(''),
   to = ref(''),
-  seasonId = ref('')
+  seasonId = ref(''),
+  seasonsOpen = ref(false)
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const query = computed(() =>
   seasonId.value
@@ -99,6 +164,9 @@ const query = computed(() =>
 )
 const { data } = await useFetch<any>(`/api/groups/${id}/attendance`, { headers, query })
 const stats = computed(() => data.value?.data)
+const maxReason = computed(() =>
+  Math.max(1, ...(stats.value?.declineReasons ?? []).map((r: any) => r.count)),
+)
 const { data: sRes, refresh: refreshSeasons } = await useFetch<any>(`/api/groups/${id}/seasons`, {
   headers,
 })
@@ -115,10 +183,60 @@ async function addSeason() {
     sError.value = errorMessage(e)
   }
 }
-async function delSeason(sid: string) {
-  if (!confirm('¿Eliminar la temporada?')) return
-  await $fetch(`/api/groups/${id}/seasons/${sid}`, { method: 'DELETE' })
-  if (seasonId.value === sid) seasonId.value = ''
+async function delSeason(s: any) {
+  const ok = await ask({
+    title: `¿Eliminar la temporada «${s.title}»?`,
+    message: 'Los eventos y su asistencia no se borran; solo desaparece la temporada del filtro.',
+    confirmLabel: 'Eliminar',
+    danger: true,
+  })
+  if (!ok) return
+  await $fetch(`/api/groups/${id}/seasons/${s.id}`, { method: 'DELETE' })
+  if (seasonId.value === s.id) seasonId.value = ''
   await refreshSeasons()
 }
 </script>
+
+<style scoped>
+.filters {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 640px) {
+  .filters {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+.of {
+  font-size: 20px;
+  color: var(--ink-muted);
+}
+.rate {
+  display: inline-grid;
+  grid-template-columns: 100px auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.reasons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.reasons li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 2fr) 32px;
+  gap: var(--space-3);
+  align-items: center;
+}
+.reasons .num {
+  text-align: right;
+}
+.reasons__label {
+  overflow-wrap: anywhere;
+}
+abbr {
+  text-decoration: none;
+}
+</style>

@@ -15,9 +15,7 @@
       <div class="grow stack-sm">
         <div class="row between">
           <strong>Primeros pasos: {{ progress.completed }} de {{ progress.total }}</strong>
-          <span class="muted"
-            >Te faltan {{ progress.total - progress.completed }} para dejarlo todo listo</span
-          >
+          <span class="muted">{{ remainingText }}</span>
         </div>
         <div class="guide-steps" aria-hidden="true">
           <span v-for="n in progress.total" :key="n" :class="{ on: n <= progress.completed }" />
@@ -67,6 +65,12 @@ onMounted(async () => {
 const showGuide = computed(
   () => !dismissed.value && progress.value && progress.value.completed < progress.value.total,
 )
+const remainingText = computed(() => {
+  const n = progress.value ? progress.value.total - progress.value.completed : 0
+  return n === 1
+    ? 'Te falta 1 paso para dejarlo todo listo'
+    : `Te faltan ${n} pasos para dejarlo todo listo`
+})
 function dismiss() {
   localStorage.setItem(`legato-guide-${id}`, '1')
   dismissed.value = true
