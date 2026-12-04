@@ -1811,3 +1811,9 @@ dialog.dlg::backdrop {
   background: var(--brand-soft);
   box-shadow: inset 0 0 0 1px var(--brand);
 }
+.btn.text-danger {
+  color: var(--danger);
+}
+.btn.text-danger:hover {
+  background: var(--danger-soft);
+}
