@@ -20,6 +20,11 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
 - Cada push a `master` (al publicar una versión) despliega en producción; `develop` y las ramas `feature/*`
   generan despliegues de vista previa, sin las variables de producción (integración Git de Vercel). Ver
   [CONTRIBUTING.md](../CONTRIBUTING.md).
+- **Limpieza de imágenes** (`.github/workflows/vercel-image-cleanup.yml`): cada despliegue deja una imagen en el
+  Vercel Container Registry y Vercel no borra las antiguas, que acaban llenando el espacio del plan. Tras cada push a
+  `master` espera a que ese commit esté en producción y borra las imágenes más antiguas que la de producción (las más
+  nuevas, de previews, se conservan). Corre también los lunes a las 05:00 UTC y a mano desde Actions. Necesita el
+  secreto `VERCEL_TOKEN` (token de Vercel con acceso al equipo); sin él no hace nada.
 
 **No es un despliegue de producción**: para datos reales usa una de las opciones siguientes, con disco persistente.
 

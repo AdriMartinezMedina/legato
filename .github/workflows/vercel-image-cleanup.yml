@@ -1,0 +1,63 @@
+name: Limpieza de imágenes en Vercel
+
+# Cada despliegue con Dockerfile deja una imagen en el Vercel Container Registry y Vercel no
+# borra las antiguas, así que acaban llenando el espacio del plan. Tras cada despliegue a
+# producción se borran todas menos la de producción y las más nuevas que ella (previews
+# que pueden estar en uso). Corre también una vez por semana y se puede lanzar a mano.
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: vercel-image-cleanup
+  cancel-in-progress: false
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TEAM_ID: team_LxEC6hv8WbhUCjRtkTIzF4bO
+      PROJECT_ID: prj_xt73qylJDkgmv4r2aQhfWtD2HsKP
+      REPOSITORIO: dockerfile
+    steps:
+      - name: Borrar imágenes antiguas
+        run: |
+          set -euo pipefail
+          if [ -z "$VERCEL_TOKEN" ]; then echo "::notice::Falta el secreto VERCEL_TOKEN; no se limpia."; exit 0; fi
+
+          API=https://api.vercel.com
+          api() { curl --fail-with-body --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
+            -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
+          produccion() { api "$API/v9/projects/$PROJECT_ID?teamId=$TEAM_ID" | jq -r '.targets.production.meta.githubCommitSha // empty'; }
+
+          # Tras un push a master, esperar a que Vercel tenga ese commit en producción
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            for i in $(seq 1 60); do
+              [ "$(produccion)" = "$GITHUB_SHA" ] && break
+              if [ "$i" = 60 ]; then echo "::warning::Producción no llegó a $GITHUB_SHA en 30 min; no se borra nada."; exit 0; fi
+              sleep 30
+            done
+          fi
+
+          sha=$(produccion)
+          if [ -z "$sha" ]; then echo "::warning::No se encuentra el commit en producción; no se borra nada."; exit 0; fi
+          etiqueta=${sha:0:12}
+
+          imagenes=$(api "$API/v1/vcr/repository/$REPOSITORIO/images?projectId=$PROJECT_ID&teamId=$TEAM_ID")
+          desde=$(jq -r --arg e "$etiqueta" '[.images[] | select(.tags | any(. == $e)) | .createdAt] | max // empty' <<<"$imagenes")
+          if [ -z "$desde" ]; then echo "::warning::Ninguna imagen tiene la etiqueta $etiqueta de producción; no se borra nada."; exit 0; fi
+
+          borradas=0; bytes=0
+          while read -r id tam; do
+            api -X DELETE "$API/v1/vcr/repository/$REPOSITORIO/images/$id?projectId=$PROJECT_ID&teamId=$TEAM_ID" > /dev/null
+            borradas=$((borradas + 1)); bytes=$((bytes + tam))
+          done < <(jq -r --arg d "$desde" '.images[] | select(.createdAt < $d) | "\(.id) \(.sizeInBytes // 0)"' <<<"$imagenes")
+
+          echo "Producción en $etiqueta. Imágenes borradas: $borradas ($((bytes / 1048576)) MB)." | tee -a "$GITHUB_STEP_SUMMARY"
