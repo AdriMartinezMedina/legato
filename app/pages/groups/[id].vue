@@ -1,64 +1,55 @@
 <template>
-  <div v-if="group">
-    <div class="row between">
-      <div>
-        <h1>{{ group.displayName }}</h1>
-        <p class="muted">{{ group.musicStyle }} {{ group.locality }}</p>
+  <div v-if="group" class="page">
+    <section v-if="isAgenda" class="group-head hide-mobile">
+      <div class="grow">
+        <h2 class="display group-head__name">{{ group.displayName }}</h2>
+        <p class="muted">{{ [group.musicStyle, group.locality].filter(Boolean).join(' · ') }}</p>
       </div>
-      <p v-if="group.inviteCode" class="muted">
-        Código de invitación: <code>{{ group.inviteCode }}</code>
-      </p>
-    </div>
-    <nav class="tabs">
-      <NuxtLink :to="`/groups/${id}`" exact-active-class="active">Calendario</NuxtLink>
-      <NuxtLink :to="`/groups/${id}/members`" active-class="active">Músicos</NuxtLink>
-      <NuxtLink :to="`/groups/${id}/repertoire`" active-class="active">Repertorio</NuxtLink>
-      <NuxtLink :to="`/groups/${id}/communications`" active-class="active">Comunicación</NuxtLink>
-      <NuxtLink :to="`/groups/${id}/stats`" active-class="active">Estadísticas</NuxtLink>
-      <NuxtLink :to="`/groups/${id}/payments`" active-class="active">Pagos</NuxtLink>
-      <NuxtLink :to="`/groups/${id}/inventory`" active-class="active">Inventario</NuxtLink>
-      <NuxtLink v-if="isAdmin" :to="`/groups/${id}/offers`" active-class="active"
-        >Vacantes</NuxtLink
-      >
-      <NuxtLink v-if="hasSociety" :to="`/groups/${id}/society`" active-class="active"
-        >Sociedad</NuxtLink
-      >
-      <NuxtLink v-if="isOwner" :to="`/groups/${id}/billing`" active-class="active">Plan</NuxtLink>
-    </nav>
-    <div v-if="showGuide" class="card row between guide-banner">
-      <div>
-        <strong>Primeros pasos: {{ progress.completed }} de {{ progress.total }}</strong>
-        <span class="muted">
-          · te faltan {{ progress.total - progress.completed }} para dejar todo listo</span
-        >
+      <div v-if="group.inviteCode" class="group-head__code">
+        <span class="overline">Código de invitación</span>
+        <CopyField :value="group.inviteCode" />
       </div>
-      <div class="row">
-        <NuxtLink to="/welcome" class="primary" style="text-decoration: none">Ver guía</NuxtLink>
-        <button class="link" @click="dismiss">Ocultar</button>
+    </section>
+
+    <div v-if="isAgenda && showGuide" class="guide-banner card">
+      <div class="grow stack-sm">
+        <div class="row between">
+          <strong>Primeros pasos: {{ progress.completed }} de {{ progress.total }}</strong>
+          <span class="muted">{{ remainingText }}</span>
+        </div>
+        <div class="guide-steps" aria-hidden="true">
+          <span v-for="n in progress.total" :key="n" :class="{ on: n <= progress.completed }" />
+        </div>
+      </div>
+      <div class="actions">
+        <NuxtLink to="/welcome" class="btn btn--primary btn--sm">Ver guía</NuxtLink>
+        <button type="button" class="btn btn--ghost btn--sm" @click="dismiss">Ocultar</button>
       </div>
     </div>
+
     <NuxtPage :group="group" />
   </div>
+  <EmptyState
+    v-else
+    icon="alert"
+    title="No se encontró la agrupación"
+    text="Puede que ya no formes parte de ella o que el enlace no sea correcto."
+  >
+    <NuxtLink to="/" class="btn btn--primary">Ir a mis agrupaciones</NuxtLink>
+  </EmptyState>
 </template>
 
 <script setup lang="ts">
-const id = useRoute().params.id as string
+const route = useRoute()
+const id = route.params.id as string
 const headers = useRequestHeaders(['cookie'])
 const { data } = await useFetch<any>(`/api/groups/${id}`, { headers })
 const group = computed(() => data.value?.data)
+const current = useCurrentGroup()
+watchEffect(() => (current.value = group.value ?? null))
 const isAdmin = computed(() => group.value?.membership.role === 'admin')
-const isOwner = computed(() => {
-  const m = group.value?.membership
-  return m?.role === 'admin' && (!m.permissions?.length || m.permissions.includes('Owner'))
-})
-const hasSociety = computed(() => {
-  const m = group.value?.membership
-  return (
-    m?.role === 'admin' &&
-    (!m.permissions?.length || m.permissions.includes('Owner') || m.permissions.includes('Society'))
-  )
-})
 provide('isAdmin', isAdmin)
+const isAgenda = computed(() => route.path === `/groups/${id}`)
 
 const progress = ref<any>(null)
 const dismissed = ref(true)
@@ -74,8 +65,57 @@ onMounted(async () => {
 const showGuide = computed(
   () => !dismissed.value && progress.value && progress.value.completed < progress.value.total,
 )
+const remainingText = computed(() => {
+  const n = progress.value ? progress.value.total - progress.value.completed : 0
+  return n === 1
+    ? 'Te falta 1 paso para dejarlo todo listo'
+    : `Te faltan ${n} pasos para dejarlo todo listo`
+})
 function dismiss() {
   localStorage.setItem(`legato-guide-${id}`, '1')
   dismissed.value = true
 }
 </script>
+
+<style scoped>
+.group-head {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-end;
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.group-head__name {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.group-head__code {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.guide-banner {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--brand-soft);
+  border-color: transparent;
+  box-shadow: none;
+}
+.guide-steps {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 4px;
+}
+.guide-steps span {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+.guide-steps span.on {
+  background: var(--brand);
+}
+</style>

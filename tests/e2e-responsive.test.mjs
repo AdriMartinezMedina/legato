@@ -128,6 +128,8 @@ test('móvil: el editor de plano cabe en pantalla y se puede colocar tocando', a
   await ctx.addCookies([{ name: cname, value: cvalue, url: s.base }])
   const page = await ctx.newPage()
   await page.goto(`${s.base}/groups/${gid}/events/${eid}`, { waitUntil: 'networkidle' })
+  // El plano vive en su propia pestaña del detalle del evento
+  await page.getByRole('tab', { name: 'Plano' }).tap()
   const stage = page.getByTestId('stage')
   await stage.scrollIntoViewIfNeeded()
   const box = await stage.boundingBox()

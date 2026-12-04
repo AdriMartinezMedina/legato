@@ -1,25 +1,60 @@
 <template>
-  <div>
-    <h1>Bolsa de músicos</h1>
-    <select v-model="instrument">
-      <option value="">Todos los instrumentos</option>
-      <option v-for="i in instruments" :key="i.id" :value="i.id">{{ i.id }}</option>
-    </select>
-    <div v-for="o in offers" :key="o.id" class="card" style="margin: 1rem 0">
-      <h3>
-        {{ o.title }} <span class="badge">{{ o.instrumentId || 'cualquiera' }}</span>
-      </h3>
-      <p class="muted">{{ o.groupName }} · {{ o.locality || '—' }}</p>
-      <p v-if="o.description">{{ o.description }}</p>
-      <div class="row">
-        <input v-model="messages[o.id]" placeholder="Mensaje (opcional)" />
-        <button class="primary" :disabled="done.has(o.id)" @click="apply(o)">
-          {{ done.has(o.id) ? 'Enviada' : 'Postularme' }}
-        </button>
-      </div>
-      <p v-if="errors[o.id]" class="error">{{ errors[o.id] }}</p>
+  <div class="page">
+    <PageHeader
+      title="Bolsa de músicos"
+      subtitle="Vacantes abiertas en otras agrupaciones. Postúlate con un mensaje opcional."
+    />
+
+    <div class="field" style="max-width: 320px">
+      <label for="o-instrument">Instrumento</label>
+      <select id="o-instrument" v-model="instrument">
+        <option value="">Todos los instrumentos</option>
+        <option v-for="i in instruments" :key="i.id" :value="i.id">
+          {{ instrumentLabel(i.id) }}
+        </option>
+      </select>
     </div>
-    <p v-if="!offers?.length" class="muted">No hay vacantes abiertas.</p>
+
+    <div v-if="offers?.length" class="offers">
+      <article v-for="o in offers" :key="o.id" class="card stack">
+        <div class="stack-sm" style="gap: 4px">
+          <div class="row between">
+            <h2 class="card__title">{{ o.title }}</h2>
+            <span class="badge badge--brand">{{
+              o.instrumentId ? instrumentLabel(o.instrumentId) : 'Cualquier instrumento'
+            }}</span>
+          </div>
+          <p class="muted row">
+            <AppIcon name="users" :size="16" />{{ o.groupName }}
+            <template v-if="o.locality"><AppIcon name="pin" :size="16" />{{ o.locality }}</template>
+          </p>
+        </div>
+        <p v-if="o.description" class="pre">{{ o.description }}</p>
+        <p v-if="done.has(o.id)" class="notice notice--success">
+          <AppIcon name="check" />Candidatura enviada.
+        </p>
+        <form v-else class="inline-form" @submit.prevent="apply(o)">
+          <div class="field">
+            <label :for="`msg-${o.id}`" class="sr-only">Mensaje para {{ o.groupName }}</label>
+            <input :id="`msg-${o.id}`" v-model="messages[o.id]" placeholder="Mensaje (opcional)" />
+          </div>
+          <button class="btn btn--primary"><AppIcon name="send" />Postularme</button>
+        </form>
+        <p v-if="errors[o.id]" class="notice notice--danger" role="alert">
+          <AppIcon name="alert" />{{ errors[o.id] }}
+        </p>
+      </article>
+    </div>
+    <EmptyState
+      v-else
+      icon="briefcase"
+      title="No hay vacantes abiertas"
+      :text="
+        instrument
+          ? 'Prueba con otro instrumento o vuelve más adelante.'
+          : 'Vuelve más adelante: las agrupaciones publican aquí sus vacantes.'
+      "
+    />
   </div>
 </template>
 
@@ -50,3 +85,16 @@ async function apply(o: any) {
   }
 }
 </script>
+
+<style scoped>
+.offers {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 900px) {
+  .offers {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+</style>

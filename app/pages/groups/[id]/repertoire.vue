@@ -1,44 +1,116 @@
 <template>
-  <div>
-    <h2>Repertorio</h2>
-    <form v-if="isAdmin" class="row" @submit.prevent="add">
-      <input v-model="title" placeholder="Título" required />
-      <input v-model="composer" placeholder="Compositor" />
-      <button class="primary">Añadir obra</button>
-    </form>
-    <p v-if="error" class="error">{{ error }}</p>
-    <p v-if="info" class="muted">{{ info }}</p>
-    <ul class="list">
-      <li v-for="p in pieces" :key="p.id" style="flex-wrap: wrap">
-        <span class="grow"
-          ><strong>{{ p.title }}</strong> <span class="muted">{{ p.composer }}</span></span
-        >
-        <button style="margin: 0" @click="toggle(p)">Partituras</button>
-        <div v-if="open === p.id" class="card" style="flex-basis: 100%">
-          <ul class="list">
-            <li v-for="s in scores" :key="s.id">
-              <a class="grow" :href="`/api/groups/${id}/repertoire/${p.id}/scores/${s.id}`">{{
-                s.filename
-              }}</a>
-              <span class="badge">{{ s.instrumentId || 'general' }}</span>
-              <button v-if="isAdmin" class="danger" style="margin: 0" @click="removeScore(p, s)">
-                Borrar
-              </button>
-            </li>
-            <li v-if="!scores.length" class="muted">Sin partituras para tu instrumento.</li>
-          </ul>
-          <form v-if="isAdmin" class="row" @submit.prevent="upload(p)">
-            <input ref="fileInput" type="file" accept="application/pdf" required />
-            <select v-model="scoreInstrument">
-              <option value="">Clasificar con IA / general</option>
-              <option v-for="i in instruments" :key="i.id" :value="i.id">{{ i.id }}</option>
-            </select>
-            <button class="primary">Subir PDF</button>
-          </form>
+  <div class="page">
+    <PageHeader
+      title="Repertorio"
+      :subtitle="`${pieces?.length ?? 0} ${pieces?.length === 1 ? 'obra' : 'obras'} · partituras por instrumento`"
+    >
+      <template v-if="isAdmin" #actions>
+        <button type="button" class="btn btn--primary fab-on-mobile" @click="addOpen = true">
+          <AppIcon name="plus" />Añadir obra
+        </button>
+      </template>
+    </PageHeader>
+
+    <div v-if="pieces?.length" :class="['repertoire', open && isDesktop && 'with-panel']">
+      <div class="table-wrap">
+        <table class="rtable">
+          <thead>
+            <tr>
+              <th>Obra</th>
+              <th>Compositor</th>
+              <th><span class="sr-only">Partituras</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in pieces" :key="p.id" :class="{ selected: open?.id === p.id }">
+              <td class="primary-cell">
+                <span class="row" style="flex-wrap: nowrap">
+                  <span class="piece-icon"><AppIcon name="music" :size="18" /></span>{{ p.title }}
+                </span>
+              </td>
+              <td data-label="Compositor" class="muted">{{ p.composer || '—' }}</td>
+              <td class="actions-cell" data-label="">
+                <button
+                  type="button"
+                  class="btn btn--sm"
+                  :aria-expanded="open?.id === p.id"
+                  @click="toggle(p)"
+                >
+                  <AppIcon name="file" :size="16" />Partituras
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <aside v-if="open && isDesktop" class="card panel stack" aria-label="Partituras de la obra">
+        <div class="row between" style="flex-wrap: nowrap; align-items: flex-start">
+          <div class="stack-sm" style="gap: 0">
+            <p class="overline">Partituras</p>
+            <h2 class="display panel__title">{{ open.title }}</h2>
+            <p v-if="open.composer" class="muted">{{ open.composer }}</p>
+          </div>
+          <button type="button" class="icon-btn" aria-label="Cerrar" @click="open = null">
+            <AppIcon name="x" />
+          </button>
         </div>
-      </li>
-      <li v-if="!pieces?.length" class="muted">Sin obras todavía.</li>
-    </ul>
+        <ScoreList :group-id="id" :piece="open" :is-admin="isAdmin" :instruments="instruments" />
+      </aside>
+    </div>
+    <EmptyState
+      v-else
+      icon="music"
+      title="Sin obras todavía"
+      :text="
+        isAdmin
+          ? 'Añade las obras que trabajáis y sube sus partituras: cada músico verá la suya.'
+          : 'Cuando la dirección añada obras, aquí encontrarás tus partituras.'
+      "
+    >
+      <button v-if="isAdmin" type="button" class="btn btn--primary" @click="addOpen = true">
+        <AppIcon name="plus" />Añadir obra
+      </button>
+    </EmptyState>
+
+    <button v-if="isAdmin" type="button" class="fab" @click="addOpen = true">
+      <AppIcon name="plus" />Añadir obra
+    </button>
+
+    <AppDialog
+      v-if="!isDesktop"
+      :open="!!open"
+      :title="open?.title ?? ''"
+      :description="open?.composer"
+      size="full"
+      @update:open="(v) => !v && (open = null)"
+    >
+      <ScoreList
+        v-if="open"
+        :group-id="id"
+        :piece="open"
+        :is-admin="isAdmin"
+        :instruments="instruments"
+      />
+    </AppDialog>
+
+    <AppDialog v-model:open="addOpen" title="Añadir obra" size="narrow" form @submit="add">
+      <div class="field">
+        <label for="r-title">Título</label>
+        <input id="r-title" v-model="title" required />
+      </div>
+      <div class="field">
+        <label for="r-composer">Compositor <span class="muted">(opcional)</span></label>
+        <input id="r-composer" v-model="composer" />
+      </div>
+      <p v-if="error" class="notice notice--danger" role="alert">
+        <AppIcon name="alert" />{{ error }}
+      </p>
+      <template #footer>
+        <button type="button" class="btn" @click="addOpen = false">Cancelar</button>
+        <button class="btn btn--primary">Añadir</button>
+      </template>
+    </AppDialog>
   </div>
 </template>
 
@@ -50,58 +122,64 @@ const headers = useRequestHeaders(['cookie'])
 const { data, refresh } = await useFetch<any>(`/api/groups/${id}/repertoire`, { headers })
 const { data: ins } = await useFetch<any>('/api/instruments')
 const pieces = computed(() => data.value?.data as any[])
-const instruments = computed(() => ins.value?.data as any[])
+const instruments = computed(() => (ins.value?.data as any[]) ?? [])
 const title = ref(''),
   composer = ref(''),
   error = ref(''),
-  info = ref(''),
-  open = ref(''),
-  scores = ref<any[]>([]),
-  scoreInstrument = ref('')
-const fileInput = ref<HTMLInputElement[] | HTMLInputElement>()
+  addOpen = ref(false),
+  open = ref<any>(null)
+
+// En escritorio las partituras se abren en un panel lateral; en tablet y móvil, en una hoja
+const isDesktop = useIsDesktop()
 
 async function add() {
-  await $fetch(`/api/groups/${id}/repertoire`, {
-    method: 'POST',
-    body: { title: title.value, composer: composer.value || undefined },
-  })
-  title.value = composer.value = ''
-  await refresh()
-}
-async function load(p: any) {
-  scores.value = (await $fetch<any>(`/api/groups/${id}/repertoire/${p.id}/scores`)).data
-}
-async function toggle(p: any) {
-  open.value = open.value === p.id ? '' : p.id
-  if (open.value) await load(p)
-}
-async function upload(p: any) {
   error.value = ''
-  const input = Array.isArray(fileInput.value) ? fileInput.value[0] : fileInput.value
-  const file = input?.files?.[0]
-  if (!file) return
-  const form = new FormData()
-  form.append('file', file)
-  if (scoreInstrument.value) form.append('instrumentId', scoreInstrument.value)
-  else form.append('autoClassify', 'true')
   try {
-    const r = await $fetch<any>(`/api/groups/${id}/repertoire/${p.id}/scores`, {
+    await $fetch(`/api/groups/${id}/repertoire`, {
       method: 'POST',
-      body: form,
+      body: { title: title.value, composer: composer.value || undefined },
     })
-    info.value = r.data.classification
-      ? r.data.instrumentId
-        ? `Clasificada como ${r.data.instrumentId} (${Math.round(r.data.classification.confidence * 100)} %). Puedes corregirla.`
-        : 'No se pudo identificar el instrumento: queda como general.'
-      : ''
-    if (input) input.value = ''
-    await load(p)
+    title.value = composer.value = ''
+    addOpen.value = false
+    await refresh()
   } catch (e) {
     error.value = errorMessage(e)
   }
 }
-async function removeScore(p: any, s: any) {
-  await $fetch(`/api/groups/${id}/repertoire/${p.id}/scores/${s.id}`, { method: 'DELETE' })
-  await load(p)
+function toggle(p: any) {
+  open.value = open.value?.id === p.id ? null : p
 }
 </script>
+
+<style scoped>
+.repertoire {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+.repertoire.with-panel {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+.panel {
+  position: sticky;
+  top: var(--space-6);
+}
+.panel__title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.piece-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  flex: none;
+}
+tr.selected td {
+  background: var(--brand-soft);
+}
+</style>

@@ -27,7 +27,7 @@ Para probar contra tu máquina en el emulador de Android: `LEGATO_APP_URL=http:/
 ## Personalizar
 
 - Identificador: `app.legato.mobile` en `capacitor.config.js` (cámbialo **antes** de publicar y vuelve a ejecutar `npx cap sync`; también en `android/app/build.gradle` e iOS si ya los generaste).
-- Iconos: sustituye los PNG de `assets/` (icono 1024×1024, splash 2732×2732) ejecuta `npx capacitor-assets generate --iconBackgroundColor '#6c5ce7' --splashBackgroundColor '#6c5ce7'` (`npm run assets` regenera antes los PNG provisionales y los sobrescribiría).
+- Iconos: sustituye los PNG de `assets/` (icono 1024×1024, splash 2732×2732) ejecuta `npx capacitor-assets generate --iconBackgroundColor '#5b3fd1' --splashBackgroundColor '#5b3fd1'` (`npm run assets` regenera antes los PNG provisionales y los sobrescribiría).
 - Firma y publicación: genera el _keystore_ (Android) o el perfil de aprovisionamiento (iOS) según la documentación de cada tienda.
 
 ## Pendiente / límites
