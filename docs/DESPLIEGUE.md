@@ -17,8 +17,9 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
   `DEMO_RESET_TOKEN` del repositorio. También se lanza a mano desde la pestaña Actions.
 - Variables definidas en el proyecto de Vercel: `PORT=3000`, `LEGATO_BASE_URL` (URL pública), `TURSO_DATABASE_URL` y
   `TURSO_AUTH_TOKEN` (integración del Marketplace de Vercel).
-- Cada push a `master` (al publicar una versión) despliega en producción; `develop` y las ramas `feature/*`
-  generan despliegues de vista previa, sin las variables de producción (integración Git de Vercel). Ver
+- Cada push a `master` (al publicar una versión) despliega en producción. Las demás ramas no despliegan
+  (`git.deploymentEnabled` en `vercel.json`): el plan Hobby permite 100 despliegues al día para toda la cuenta y el
+  04/12/2026 las vistas previas lo agotaron. Para una vista previa puntual, `vercel` desde la CLI. Ver
   [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **Limpieza de imágenes** (`.github/workflows/vercel-image-cleanup.yml`): cada despliegue deja una imagen en el
   Vercel Container Registry y Vercel no borra las antiguas, que acaban llenando el espacio del plan. Tras cada push a
