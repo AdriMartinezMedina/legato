@@ -13,6 +13,7 @@ interface Statement {
 export interface Db {
   exec(sql: string): unknown
   prepare(sql: string): Statement
+  close?(): void
 }
 
 let db: Db | undefined
@@ -20,14 +21,67 @@ let db: Db | undefined
 /** `LEGATO_DB` con `libsql://`, `http(s)://` o `ws(s)://` es una BD remota (Turso / sqld). */
 export const isRemoteDb = (target: string) => /^(libsql|https?|wss?):\/\//.test(target)
 
+/** El servidor de Turso ya no tiene la sesión (stream) de la conexión: caducó o se cerró tras un error. */
+const STREAM_GONE = /stream not found|stream expired|STREAM_EXPIRED/i
+
+/**
+ * Conexión remota que se reabre una vez si Turso da su sesión por perdida. El error llega antes de ejecutar
+ * nada (al preparar la sentencia), así que repetir es seguro. Sin esto, una instancia con la sesión caducada
+ * fallaría en todas las peticiones hasta reiniciarse.
+ */
+export function reconnecting(connect: () => Db): Db {
+  let conn = connect()
+  const retry = <T>(fn: (c: Db) => T): T => {
+    try {
+      return fn(conn)
+    } catch (e) {
+      if (!STREAM_GONE.test(String((e as Error)?.message))) throw e
+      try {
+        conn.close?.()
+      } catch {
+        // la conexión vieja ya no sirve; da igual si no cierra bien
+      }
+      conn = connect()
+      return fn(conn)
+    }
+  }
+  return {
+    exec: (sql) => retry((c) => c.exec(sql)),
+    prepare: (sql) => retry((c) => c.prepare(sql)),
+    close: () => conn.close?.(),
+  }
+}
+
+/**
+ * `ALTER TABLE … ADD COLUMN` que tolera carreras: en Vercel arrancan varias instancias a la vez y todas migran
+ * la misma BD; si otra añadió la columna entre la comprobación y el ALTER, no es un error. Dice si la añadió.
+ */
+export function addColumn(d: Db, table: string, col: string, def: string): boolean {
+  const have = d
+    .prepare(`PRAGMA table_info(${table})`)
+    .all()
+    .map((c: any) => c.name)
+  if (have.includes(col)) return false
+  try {
+    d.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`)
+    return true
+  } catch (e) {
+    if (/duplicate column name/i.test(String((e as Error)?.message))) return false
+    throw e
+  }
+}
+
 function open(target: string): Db {
   if (isRemoteDb(target)) {
     // libsql acepta authToken para BD remotas aunque sus tipos no lo declaren
     const options = { authToken: process.env.LEGATO_DB_TOKEN || process.env.TURSO_AUTH_TOKEN }
-    return new LibsqlDatabase(
-      target,
-      options as ConstructorParameters<typeof LibsqlDatabase>[1],
-    ) as unknown as Db
+    return reconnecting(
+      () =>
+        new LibsqlDatabase(
+          target,
+          options as ConstructorParameters<typeof LibsqlDatabase>[1],
+        ) as unknown as Db,
+    )
   }
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true })
   const local = new DatabaseSync(target)
@@ -68,6 +122,24 @@ export function useDb(): Db {
   if (db) return db
   // TURSO_DATABASE_URL (la crea la integración de Turso en Vercel) manda sobre el LEGATO_DB de la imagen
   db = open(process.env.TURSO_DATABASE_URL || process.env.LEGATO_DB || './data/legato.db')
+  try {
+    migrate(db)
+  } catch (e) {
+    // No dejar en uso una conexión a medio migrar: la siguiente petición abre otra y vuelve a intentarlo
+    const failed = db
+    db = undefined
+    try {
+      failed.close?.()
+    } catch {
+      // ya falló la migración; el error que importa es ese
+    }
+    throw e
+  }
+  return db
+}
+
+/** Crea y actualiza el esquema. Idempotente y segura con varias instancias migrando a la vez. */
+function migrate(db: Db) {
   db.exec('PRAGMA foreign_keys = ON')
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -364,17 +436,9 @@ export function useDb(): Db {
     ['email_outbox', 'claimed_at', 'INTEGER'],
     ['push_outbox', 'claimed_at', 'INTEGER'],
   ]) {
-    const have = db
-      .prepare(`PRAGMA table_info(${table})`)
-      .all()
-      .map((c: any) => c.name)
-    if (!have.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`)
+    addColumn(db, table!, col!, def!)
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_groups_referral ON groups(referral_code)')
-  const userCols = db
-    .prepare('PRAGMA table_info(users)')
-    .all()
-    .map((c: any) => c.name)
   for (const [col, def] of [
     ['notify_email', 'INTEGER NOT NULL DEFAULT 1'],
     ['ical_token', 'TEXT'],
@@ -387,24 +451,18 @@ export function useDb(): Db {
     ['guardian_email', 'TEXT'],
     ['parental_consent_at', 'TEXT'],
   ]) {
-    if (!userCols.includes(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`)
+    addColumn(db, 'users', col!, def!)
   }
-  if (!userCols.includes('email_verified_at')) {
-    db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT')
-    // Las cuentas anteriores a la verificación de email se dan por verificadas
+  // Las cuentas anteriores a la verificación de email se dan por verificadas (solo quien añade la columna)
+  if (addColumn(db, 'users', 'email_verified_at', 'TEXT'))
     db.exec('UPDATE users SET email_verified_at = created_at')
-  }
-  const cols = db
-    .prepare('PRAGMA table_info(events)')
-    .all()
-    .map((c: any) => c.name)
   for (const [col, def] of [
     ['lat', 'REAL'],
     ['lng', 'REAL'],
     ['qr_token', 'TEXT'],
     ['template_id', 'TEXT'],
   ]) {
-    if (!cols.includes(col)) db.exec(`ALTER TABLE events ADD COLUMN ${col} ${def}`)
+    addColumn(db, 'events', col!, def!)
   }
   // Archivos borrados (también en cascada al borrar obras o agrupaciones): su clave se encola y processStorage()
   // la elimina del almacenamiento de objetos
@@ -424,7 +482,6 @@ export function useDb(): Db {
   `)
   const ins = db.prepare('INSERT OR IGNORE INTO instruments (id, section) VALUES (?, ?)')
   for (const [id, section] of INSTRUMENTS) ins.run(id, section)
-  return db
 }
 
 export const all = <T = any>(sql: string, ...p: any[]) =>
