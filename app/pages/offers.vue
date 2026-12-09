@@ -61,18 +61,18 @@
 <script setup lang="ts">
 const headers = useRequestHeaders(['cookie'])
 const instrument = ref('')
-const { data } = await useFetch<any>('/api/offers', {
+const { data } = await useFetch<Api<PublicOffer[]>>('/api/offers', {
   headers,
   query: computed(() => ({ instrumentId: instrument.value || undefined })),
 })
-const { data: ins } = await useFetch<any>('/api/instruments')
-const offers = computed(() => data.value?.data as any[])
-const instruments = computed(() => ins.value?.data as any[])
+const { data: ins } = await useFetch<Api<Instrument[]>>('/api/instruments')
+const offers = computed(() => data.value?.data)
+const instruments = computed(() => ins.value?.data)
 const messages = reactive<Record<string, string>>({}),
   errors = reactive<Record<string, string>>({})
 const done = reactive(new Set<string>())
 
-async function apply(o: any) {
+async function apply(o: PublicOffer) {
   errors[o.id] = ''
   try {
     await $fetch(`/api/offers/${o.id}/apply`, {

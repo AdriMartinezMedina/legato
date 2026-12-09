@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<SocioDetail> => {
   const m = requirePermission(event, 'Society')
   const s = loadSocio(m.group_id, getRouterParam(event, 'sid')!)
   const history = all(

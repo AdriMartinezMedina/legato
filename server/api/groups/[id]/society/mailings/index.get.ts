@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<SocietyMailing[]> => {
   const m = requirePermission(event, 'Society')
   return {
     data: all(

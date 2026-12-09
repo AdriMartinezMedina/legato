@@ -51,11 +51,11 @@
           <button type="button" class="option option--best" @click="checkout('year')">
             <span class="badge badge--success">2 meses gratis</span>
             <span class="option__label">Anual</span>
-            <span class="option__price">{{ eur(b.quote.yearly) }}<small>/año</small></span>
+            <span class="option__price">{{ eur(b.quote.yearly ?? 0) }}<small>/año</small></span>
           </button>
           <button type="button" class="option" @click="checkout('month')">
             <span class="option__label">Mensual</span>
-            <span class="option__price">{{ eur(b.quote.monthly) }}<small>/mes</small></span>
+            <span class="option__price">{{ eur(b.quote.monthly ?? 0) }}<small>/mes</small></span>
           </button>
         </div>
         <div v-if="b.hasCustomer">
@@ -92,17 +92,17 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const route = useRoute()
 const headers = useRequestHeaders(['cookie'])
-const { data } = await useFetch<any>(`/api/groups/${id}/billing`, { headers })
+const { data } = await useFetch<Api<BillingInfo>>(`/api/groups/${id}/billing`, { headers })
 const b = computed(() => data.value?.data)
 const error = ref('')
-async function go(path: string, body?: any) {
+async function go(path: string, body?: Record<string, unknown>) {
   error.value = ''
   try {
-    const r = await $fetch<any>(path, { method: 'POST', body })
+    const r = await $fetch<Api<{ url: string }>>(path, { method: 'POST', body })
     window.location.href = r.data.url
   } catch (e) {
     error.value = errorMessage(e)

@@ -11,5 +11,14 @@ export default defineEventHandler(async (event) => {
     b.displayName,
     b.mainInstrumentId ?? null,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'members',
+    action: 'member.create',
+    entity: 'membership',
+    entityId: id,
+    summary: `Músico añadido: ${b.displayName}`,
+    after: { display_name: b.displayName },
+  })
   return { data: { id } }
 })

@@ -26,6 +26,14 @@ export default defineEventHandler(async (event) => {
     b.role,
     b.since ?? null,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.board.create',
+    entity: 'board_member',
+    entityId: id,
+    summary: `Cargo de junta: ${name} (${b.role})`,
+  })
   setResponseStatus(event, 201)
   return { data: { id } }
 })

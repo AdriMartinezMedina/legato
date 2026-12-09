@@ -58,10 +58,14 @@ export default defineEventHandler(async (event) => {
   }
 
   const id = uid()
+  const stored = await storeFile(fileKey('scores', m.group_id, id, filename), file.data, {
+    filename,
+    contentType: 'application/pdf',
+  })
 
   run(
-    `INSERT INTO score_files (id, group_id, piece_id, instrument_id, filename, size, data, uploaded_by, classification_source, classification_confidence)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO score_files (id, group_id, piece_id, instrument_id, filename, size, data, storage_key, uploaded_by, classification_source, classification_confidence)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
 
     id,
     m.group_id,
@@ -69,7 +73,8 @@ export default defineEventHandler(async (event) => {
     instrument,
     filename,
     file.data.length,
-    file.data,
+    stored.data,
+    stored.storageKey,
     m.id,
 
     classification && instrument ? classification.source : null,

@@ -37,17 +37,20 @@
 
 <script setup lang="ts">
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>('/api/notifications', { headers })
+const { data, refresh } = await useFetch<Api<AppNotification[], { unread: number }>>(
+  '/api/notifications',
+  { headers },
+)
 const { unread } = useNotifications()
-const items = computed<any[]>(() => data.value?.data ?? [])
+const items = computed(() => data.value?.data ?? [])
 const grouped = computed(() => {
   const startToday = new Date()
   startToday.setHours(0, 0, 0, 0)
   const startWeek = +startToday - 6 * 864e5
   const groups = [
-    { label: 'Hoy', items: [] as any[] },
-    { label: 'Esta semana', items: [] as any[] },
-    { label: 'Anteriores', items: [] as any[] },
+    { label: 'Hoy', items: [] as AppNotification[] },
+    { label: 'Esta semana', items: [] as AppNotification[] },
+    { label: 'Anteriores', items: [] as AppNotification[] },
   ]
   for (const n of items.value) {
     const t = +toDate(n.createdAt)
@@ -59,7 +62,7 @@ async function sync() {
   await refresh()
   unread.value = data.value?.unread ?? 0
 }
-async function read(n: any) {
+async function read(n: AppNotification) {
   if (!n.readAt) {
     await $fetch('/api/notifications/read', { method: 'POST', body: { ids: [n.id] } })
     await sync()

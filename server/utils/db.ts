@@ -21,13 +21,21 @@ let db: Db | undefined
 export const isRemoteDb = (target: string) => /^(libsql|https?|wss?):\/\//.test(target)
 
 function open(target: string): Db {
-  if (isRemoteDb(target))
-    return new LibsqlDatabase(target, {
-      authToken: process.env.LEGATO_DB_TOKEN || process.env.TURSO_AUTH_TOKEN,
-    }) as unknown as Db
+  if (isRemoteDb(target)) {
+    // libsql acepta authToken para BD remotas aunque sus tipos no lo declaren
+    const options = { authToken: process.env.LEGATO_DB_TOKEN || process.env.TURSO_AUTH_TOKEN }
+    return new LibsqlDatabase(
+      target,
+      options as ConstructorParameters<typeof LibsqlDatabase>[1],
+    ) as unknown as Db
+  }
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true })
   const local = new DatabaseSync(target)
   local.exec('PRAGMA journal_mode = WAL')
+  // Ajustes que recomienda Litestream: esperar a los bloqueos breves de su lectura en vez de fallar con
+  // SQLITE_BUSY, y sincronizar a disco en cada checkpoint (seguro en modo WAL y mucho más rápido)
+  local.exec('PRAGMA busy_timeout = 5000')
+  local.exec('PRAGMA synchronous = NORMAL')
   return local
 }
 
@@ -315,11 +323,43 @@ export function useDb(): Db {
       mailing_id TEXT NOT NULL REFERENCES society_mailings(id) ON DELETE CASCADE,
       society_member_id TEXT NOT NULL REFERENCES society_members(id) ON DELETE CASCADE, PRIMARY KEY (mailing_id, society_member_id)
     );
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS ix_password_resets_user ON password_resets(user_id);
+    CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+      area TEXT NOT NULL, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, summary TEXT NOT NULL,
+      before TEXT, after TEXT, actor_user_id TEXT, actor_name TEXT, actor_email TEXT, via TEXT NOT NULL, ip TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS ix_audit_group ON audit_log(group_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS consents (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL, version TEXT NOT NULL, ip TEXT, user_agent TEXT, detail TEXT,
+      granted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS ix_consents_user ON consents(user_id, kind);
   `)
   for (const [table, col, def] of [
     ['groups', 'referral_code', 'TEXT'],
+    // Email: tipo (transactional | notification | society), botón, nombre del remitente y baja
+    // Sesiones: cuándo se abrieron y desde qué navegador, para listarlas en Mi cuenta
+    ['sessions', 'created_at', 'TEXT'],
+    ['sessions', 'user_agent', 'TEXT'],
+    ['email_outbox', 'kind', "TEXT NOT NULL DEFAULT 'transactional'"],
+    ['email_outbox', 'action_url', 'TEXT'],
+    ['email_outbox', 'action_label', 'TEXT'],
+    ['email_outbox', 'sender_name', 'TEXT'],
+    ['email_outbox', 'unsubscribe', 'TEXT'],
+    ['society_members', 'email_opt_out', 'INTEGER NOT NULL DEFAULT 0'],
     ['score_files', 'classification_source', 'TEXT'],
     ['score_files', 'classification_confidence', 'REAL'],
+    // Archivo en el almacenamiento de objetos (server/utils/storage.ts); NULL = bytes en `data`
+    ['score_files', 'storage_key', 'TEXT'],
+    ['society_documents', 'storage_key', 'TEXT'],
   ]) {
     const have = db
       .prepare(`PRAGMA table_info(${table})`)
@@ -336,8 +376,20 @@ export function useDb(): Db {
     ['notify_email', 'INTEGER NOT NULL DEFAULT 1'],
     ['ical_token', 'TEXT'],
     ['notify_push', 'INTEGER NOT NULL DEFAULT 1'],
+    // Excepciones por categoría y canal (ver notifyprefs.ts)
+    ['notify_prefs', "TEXT NOT NULL DEFAULT '{}'"],
+    // Menores de 14 años: datos del tutor y fecha de su autorización (ver legal.ts)
+    ['minor', 'INTEGER NOT NULL DEFAULT 0'],
+    ['guardian_name', 'TEXT'],
+    ['guardian_email', 'TEXT'],
+    ['parental_consent_at', 'TEXT'],
   ]) {
     if (!userCols.includes(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`)
+  }
+  if (!userCols.includes('email_verified_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT')
+    // Las cuentas anteriores a la verificación de email se dan por verificadas
+    db.exec('UPDATE users SET email_verified_at = created_at')
   }
   const cols = db
     .prepare('PRAGMA table_info(events)')
@@ -351,6 +403,19 @@ export function useDb(): Db {
   ]) {
     if (!cols.includes(col)) db.exec(`ALTER TABLE events ADD COLUMN ${col} ${def}`)
   }
+  // Archivos borrados (también en cascada al borrar obras o agrupaciones): su clave se encola y processStorage()
+  // la elimina del almacenamiento de objetos
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS storage_deletions (
+      key TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TRIGGER IF NOT EXISTS tr_score_files_storage AFTER DELETE ON score_files
+      WHEN OLD.storage_key IS NOT NULL
+      BEGIN INSERT OR IGNORE INTO storage_deletions (key) VALUES (OLD.storage_key); END;
+    CREATE TRIGGER IF NOT EXISTS tr_society_documents_storage AFTER DELETE ON society_documents
+      WHEN OLD.storage_key IS NOT NULL
+      BEGIN INSERT OR IGNORE INTO storage_deletions (key) VALUES (OLD.storage_key); END;
+  `)
   const ins = db.prepare('INSERT OR IGNORE INTO instruments (id, section) VALUES (?, ?)')
   for (const [id, section] of INSTRUMENTS) ins.run(id, section)
   return db

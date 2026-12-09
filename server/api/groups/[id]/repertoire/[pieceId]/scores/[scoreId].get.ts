@@ -1,7 +1,7 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const m = requireMember(event)
   const row = one(
-    'SELECT * FROM score_files WHERE id = ? AND piece_id = ? AND group_id = ?',
+    'SELECT instrument_id, filename, data, storage_key FROM score_files WHERE id = ? AND piece_id = ? AND group_id = ?',
     getRouterParam(event, 'scoreId'),
     getRouterParam(event, 'pieceId'),
     m.group_id,
@@ -10,10 +10,5 @@ export default defineEventHandler((event) => {
   if (!row || (m.role !== 'admin' && row.instrument_id !== null && row.instrument_id !== mine)) {
     throw createError({ statusCode: 404, statusMessage: 'Partitura no encontrada' })
   }
-  setHeaders(event, {
-    'content-type': 'application/pdf',
-    'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(row.filename)}`,
-    'cache-control': 'private, no-store',
-  })
-  return Buffer.from(row.data)
+  return sendStoredFile(event, row, { filename: row.filename, contentType: 'application/pdf' })
 })

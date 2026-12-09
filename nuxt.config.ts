@@ -1,10 +1,13 @@
+import pkg from './package.json'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
   modules: ['@nuxt/eslint'],
   runtimeConfig: {
     // NUXT_PUBLIC_DEMO=1 muestra las credenciales de la demo en /login (solo para la demo pública)
-    public: { demo: false },
+    // NUXT_PUBLIC_SENTRY_DSN: errores del navegador a Sentry/GlitchTip (el servidor usa SENTRY_DSN)
+    public: { demo: false, version: pkg.version, sentryDsn: '', sentryEnvironment: '' },
   },
   css: ['~/assets/css/main.css'],
   app: {

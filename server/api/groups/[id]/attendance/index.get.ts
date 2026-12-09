@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<AttendanceStats> => {
   const m = requireMember(event)
   const { from, to, type, memberId, seasonId } = getQuery(event) as Record<
     string,

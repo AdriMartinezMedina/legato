@@ -19,7 +19,9 @@ export default defineEventHandler(async (event) => {
   const cur = one('SELECT * FROM society_settings WHERE group_id = ?', m.group_id)!
   const next = {
     creditor_name: b.creditorName ?? cur.creditor_name,
-    creditor_iban: b.creditorIban ? normalizeIban(b.creditorIban) : cur.creditor_iban,
+    creditor_iban: b.creditorIban
+      ? encryptField(normalizeIban(b.creditorIban), 'society_settings.creditor_iban')
+      : cur.creditor_iban,
     creditor_id: b.creditorId ?? cur.creditor_id,
     public_signup: b.publicSignup === undefined ? cur.public_signup : Number(b.publicSignup),
     welcome: b.welcome ?? cur.welcome,
@@ -33,5 +35,16 @@ export default defineEventHandler(async (event) => {
     next.welcome,
     m.group_id,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.settings.update',
+    entity: 'society_settings',
+    summary: b.creditorIban
+      ? 'Ajustes de la sociedad actualizados (IBAN del acreedor cambiado)'
+      : 'Ajustes de la sociedad actualizados',
+    before: pick(cur, ['creditor_name', 'creditor_id', 'public_signup', 'welcome']),
+    after: pick(next, ['creditor_name', 'creditor_id', 'public_signup', 'welcome']),
+  })
   return { data: { ok: true } }
 })

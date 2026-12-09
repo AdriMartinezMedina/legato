@@ -31,6 +31,7 @@ test('notificaciones: eventos, cancelaciones, comunicados, lectura y opt-out de 
     cookie: admin.cookie,
     body: { displayName: 'Sin cuenta' },
   })
+  await runJobs() // salen los emails de verificación del registro
 
   await s.api('/api/account/preferences', {
     method: 'PUT',

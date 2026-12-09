@@ -4,8 +4,12 @@ import { createHash } from 'node:crypto'
 // Reinicio diario de la demo pública (.github/workflows/demo-reset.yml): vacía la BD compartida y vuelve a
 // cargar los datos de ejemplo con scripts/seed.mjs. Desactivado (404) si no hay LEGATO_DEMO_RESET_TOKEN.
 
-/** Tablas que no se vacían: catálogo fijo que useDb() rellena al arrancar. */
-const KEEP = new Set(['instruments'])
+/**
+ * Tablas que no se vacían: el catálogo fijo que useDb() rellena al arrancar y la configuración del
+ * servidor (clave de cifrado, secreto de los enlaces, claves VAPID), que las instancias en marcha
+ * tienen en memoria: si se borrara, lo cifrado después no se podría leer tras reiniciarlas.
+ */
+const KEEP = new Set(['instruments', 'app_config', 'push_config'])
 
 function wipe() {
   const db = useDb()

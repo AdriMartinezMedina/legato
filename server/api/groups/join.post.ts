@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
+  requireParentalConsent(user)
   const { code, mainInstrumentId } = await parseBody(
     event,
     z.object({ code: z.string().min(4), mainInstrumentId: z.string().optional() }),

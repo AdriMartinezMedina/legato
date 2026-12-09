@@ -59,12 +59,13 @@
           <AppIcon name="logout" :size="16" />Salir
         </button>
       </div>
+      <NuxtLink to="/legal/privacidad" class="sidebar__legal">Privacidad y legal</NuxtLink>
     </div>
   </aside>
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ group: any | null }>()
+const props = defineProps<{ group: GroupDetail | null }>()
 const route = useRoute()
 const { user, logout } = useAuth()
 const { unread } = useNotifications()

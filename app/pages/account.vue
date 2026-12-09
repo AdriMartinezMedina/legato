@@ -2,6 +2,8 @@
   <div class="page">
     <PageHeader title="Cuenta" :subtitle="user ? `${user.name} · ${user.email}` : undefined" />
 
+    <AccountSecurity />
+
     <section class="settings">
       <div class="settings__intro">
         <h2>Avisos</h2>
@@ -76,6 +78,8 @@
             </p>
           </template>
         </div>
+
+        <NotifyMatrix v-if="prefs?.channels" :prefs="prefs" @changed="refreshPrefs" />
       </div>
     </section>
 
@@ -201,6 +205,8 @@
         </button>
       </div>
     </section>
+
+    <AccountPrivacy />
   </div>
 </template>
 
@@ -208,17 +214,22 @@
 const { user, logout } = useAuth()
 const { ask } = useUi()
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>('/api/account/api-keys', { headers })
-const { data: prefsData, refresh: refreshPrefs } = await useFetch<any>('/api/account/preferences', {
+const { data, refresh } = await useFetch<Api<ApiKeyInfo[]>>('/api/account/api-keys', {
   headers,
 })
-const { data: grantsData, refresh: refreshGrants } = await useFetch<any>(
+const { data: prefsData, refresh: refreshPrefs } = await useFetch<Api<AccountPreferences>>(
+  '/api/account/preferences',
+  {
+    headers,
+  },
+)
+const { data: grantsData, refresh: refreshGrants } = await useFetch<Api<OAuthGrant[]>>(
   '/api/account/oauth-grants',
   { headers },
 )
-const keys = computed(() => data.value?.data as any[])
+const keys = computed(() => data.value?.data ?? [])
 const prefs = computed(() => prefsData.value?.data)
-const grants = computed(() => grantsData.value?.data as any[])
+const grants = computed(() => grantsData.value?.data ?? [])
 const origin = ref('')
 onMounted(() => (origin.value = location.origin))
 const icalUrl = computed(() => `${origin.value}/calendar/${prefs.value?.icalToken}.ics`)
@@ -230,10 +241,13 @@ const name = ref(''),
 async function create() {
   error.value = ''
   try {
-    const r = await $fetch<any>('/api/account/api-keys', {
-      method: 'POST',
-      body: { name: name.value, scope: scope.value },
-    })
+    const r = await $fetch<Api<{ id: string; key: string; scope: string }>>(
+      '/api/account/api-keys',
+      {
+        method: 'POST',
+        body: { name: name.value, scope: scope.value },
+      },
+    )
     created.value = r.data.key
     name.value = ''
     await refresh()
@@ -241,7 +255,7 @@ async function create() {
     error.value = errorMessage(e)
   }
 }
-async function revoke(k: any) {
+async function revoke(k: ApiKeyInfo) {
   const ok = await ask({
     title: `¿Revocar la clave «${k.name}»?`,
     message: 'Las aplicaciones que la usen dejarán de tener acceso de inmediato.',
@@ -252,7 +266,7 @@ async function revoke(k: any) {
   await $fetch(`/api/account/api-keys/${k.id}`, { method: 'DELETE' })
   await refresh()
 }
-async function revokeGrant(g: any) {
+async function revokeGrant(g: OAuthGrant) {
   const ok = await ask({
     title: `¿Desconectar «${g.name}»?`,
     message: 'Tendrá que volver a pedir permiso para acceder a tu cuenta.',
@@ -301,7 +315,9 @@ async function testPush() {
   pushMsg.value = ''
   pushErr.value = false
   try {
-    const r = await $fetch<any>('/api/push/test', { method: 'POST' })
+    const r = await $fetch<Api<{ devices: number; delivered: number }>>('/api/push/test', {
+      method: 'POST',
+    })
     pushMsg.value = r.data.delivered
       ? 'Prueba enviada.'
       : 'El servidor no pudo entregar la prueba; revisa los permisos del navegador.'
@@ -316,25 +332,3 @@ async function newIcal() {
   await refreshPrefs()
 }
 </script>
-
-<style scoped>
-.settings {
-  display: grid;
-  gap: var(--space-3) var(--space-8);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
-}
-.settings__intro {
-  display: grid;
-  gap: var(--space-1);
-  align-content: start;
-}
-.settings__intro h2 {
-  font-size: 18px;
-}
-@media (min-width: 900px) {
-  .settings {
-    grid-template-columns: 280px minmax(0, 1fr);
-  }
-}
-</style>

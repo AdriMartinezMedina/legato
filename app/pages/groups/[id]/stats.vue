@@ -145,7 +145,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const headers = useRequestHeaders(['cookie'])
 const { ask } = useUi()
@@ -162,15 +162,21 @@ const query = computed(() =>
         to: to.value ? to.value + 'T23:59:59' : undefined,
       },
 )
-const { data } = await useFetch<any>(`/api/groups/${id}/attendance`, { headers, query })
+const { data } = await useFetch<Api<AttendanceStats>>(`/api/groups/${id}/attendance`, {
+  headers,
+  query,
+})
 const stats = computed(() => data.value?.data)
 const maxReason = computed(() =>
-  Math.max(1, ...(stats.value?.declineReasons ?? []).map((r: any) => r.count)),
+  Math.max(1, ...(stats.value?.declineReasons ?? []).map((r) => r.count)),
 )
-const { data: sRes, refresh: refreshSeasons } = await useFetch<any>(`/api/groups/${id}/seasons`, {
-  headers,
-})
-const seasons = computed(() => (sRes.value?.data as any[]) ?? [])
+const { data: sRes, refresh: refreshSeasons } = await useFetch<Api<Season[]>>(
+  `/api/groups/${id}/seasons`,
+  {
+    headers,
+  },
+)
+const seasons = computed(() => sRes.value?.data ?? [])
 const sForm = reactive({ title: '', startAt: '', endAt: '' }),
   sError = ref('')
 async function addSeason() {
@@ -183,7 +189,7 @@ async function addSeason() {
     sError.value = errorMessage(e)
   }
 }
-async function delSeason(s: any) {
+async function delSeason(s: Season) {
   const ok = await ask({
     title: `¿Eliminar la temporada «${s.title}»?`,
     message: 'Los eventos y su asistencia no se borran; solo desaparece la temporada del filtro.',

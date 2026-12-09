@@ -59,10 +59,26 @@ const privatePaths = () => [
   `/groups/${gid}/inventory`,
   `/groups/${gid}/offers`,
   `/groups/${gid}/society`,
+  `/groups/${gid}/audit`,
   `/groups/${gid}/billing`,
   `/groups/${gid}/events/${eid}`,
 ]
-const publicPaths = ['/login', '/register', '/pricing']
+const publicPaths = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  `/reset-password?token=${'a'.repeat(64)}`,
+  '/pricing',
+  '/unsubscribe?t=x',
+  '/verify-email?token=x',
+  '/confirm-email?token=x',
+  '/parental-consent?token=x',
+  '/legal/aviso-legal',
+  '/legal/privacidad',
+  '/legal/cookies',
+  '/legal/terminos',
+  '/legal/dpa',
+]
 
 async function audit(page, path, mobile) {
   const errors = []

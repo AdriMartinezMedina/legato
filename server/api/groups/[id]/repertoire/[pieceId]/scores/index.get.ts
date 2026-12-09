@@ -1,5 +1,5 @@
 // Los administradores ven todas las particellas; el resto, la general y la de su instrumento principal.
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<ScoreFile[]> => {
   const m = requireMember(event)
   const pieceId = getRouterParam(event, 'pieceId')!
   if (!one('SELECT 1 FROM repertoire WHERE id = ? AND group_id = ?', pieceId, m.group_id)) {

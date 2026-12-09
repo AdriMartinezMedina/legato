@@ -23,5 +23,13 @@ export default defineEventHandler((event) => {
     },
     requireUser(event).id,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'deletions',
+    action: 'event.cancel',
+    entity: 'event',
+    entityId: eventId,
+    summary: `Evento cancelado: ${ev.title}`,
+  })
   return { data: { ok: true } }
 })

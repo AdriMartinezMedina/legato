@@ -39,5 +39,17 @@ export default defineEventHandler((event) => {
     `DELETE FROM event_players WHERE membership_id = ? AND event_id IN (SELECT id FROM events WHERE starts_at > datetime('now'))`,
     memberId,
   )
+  audit(event, {
+    groupId: me.group_id,
+    area: 'members',
+    action: target.id === me.id ? 'member.leave' : 'member.remove',
+    entity: 'membership',
+    entityId: memberId,
+    summary:
+      target.id === me.id
+        ? `${target.display_name} ha salido del grupo`
+        : `Músico retirado del grupo: ${target.display_name}`,
+    before: { role: target.role, permissions: JSON.parse(target.permissions) },
+  })
   return { data: { ok: true } }
 })

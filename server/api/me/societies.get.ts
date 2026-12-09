@@ -1,5 +1,5 @@
 // Portal del socio: solo los socios vinculados a la cuenta del usuario.
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<MySociety[]> => {
   const user = requireUser(event)
   const rows = all(`${SOCIO_SELECT} WHERE sm.user_id = ?`, user.id)
   return {
@@ -12,10 +12,10 @@ export default defineEventHandler((event) => {
         groupId: r.group_id,
         groupName: group?.display_name,
         plan: r.fee_plan_id
-          ? one(
+          ? (one(
               'SELECT name, amount_cents AS amountCents, interval FROM fee_plans WHERE id = ?',
               r.fee_plan_id,
-            )
+            ) ?? null)
           : null,
         payments: all(
           'SELECT id, period, concept, amount_cents AS amountCents, method, status, due_date AS dueDate, paid_at AS paidAt FROM society_payments WHERE society_member_id = ? ORDER BY due_date DESC LIMIT 100',

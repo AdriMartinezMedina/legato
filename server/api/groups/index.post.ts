@@ -8,6 +8,8 @@ const slugify = (s: string) =>
 
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
+  requireVerifiedEmail(user)
+  requireParentalConsent(user)
   const body = await parseBody(event, groupSchema)
   let referrer: { id: string } | undefined
   if (body.referralCode) {
@@ -58,5 +60,7 @@ export default defineEventHandler(async (event) => {
       referrer.id,
       id,
     )
+  // Quien crea la agrupación acepta el contrato de encargado del tratamiento (/legal/dpa)
+  recordConsent(event, user.id, 'dpa', { groupId: id })
   return { data: { id, username, inviteCode, referralCode: referralCodeFor(id) } }
 })

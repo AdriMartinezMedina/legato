@@ -90,16 +90,18 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/inventory`, { headers })
-const { data: mem } = await useFetch<any>(`/api/groups/${id}/members`, { headers })
-const items = computed(() => data.value?.data as any[])
-const members = computed(() => mem.value?.data as any[])
+const { data, refresh } = await useFetch<Api<InventoryItem[]>>(`/api/groups/${id}/inventory`, {
+  headers,
+})
+const { data: mem } = await useFetch<Api<GroupMember[]>>(`/api/groups/${id}/members`, { headers })
+const items = computed(() => data.value?.data)
+const members = computed(() => mem.value?.data)
 const categories = computed(() => {
-  const map = new Map<string, any[]>()
+  const map = new Map<string, InventoryItem[]>()
   for (const i of items.value ?? []) {
     if (!map.has(i.category)) map.set(i.category, [])
     map.get(i.category)!.push(i)
@@ -125,7 +127,7 @@ async function create() {
     addError.value = errorMessage(e)
   }
 }
-async function assign(i: any, membershipId: string) {
+async function assign(i: InventoryItem, membershipId: string) {
   try {
     await $fetch(`/api/groups/${id}/inventory/${i.id}/assign`, {
       method: 'PUT',

@@ -1,5 +1,11 @@
 export function useAuth() {
-  const user = useState<{ id: string; email: string; name: string } | null>('user', () => null)
+  const user = useState<{
+    id: string
+    email: string
+    name: string
+    emailVerified?: boolean
+    parentalConsentPending?: boolean
+  } | null>('user', () => null)
   const headers = useRequestHeaders(['cookie'])
 
   async function refresh() {
@@ -20,6 +26,8 @@ export function useAuth() {
   return { user, refresh, logout }
 }
 
-export function errorMessage(e: any): string {
-  return e?.data?.statusMessage || e?.statusMessage || e?.message || 'Error inesperado'
+/** Mensaje legible de un error de `$fetch` (statusMessage del servidor) o de cualquier otro. */
+export function errorMessage(e: unknown): string {
+  const err = e as { data?: { statusMessage?: string }; statusMessage?: string; message?: string }
+  return err?.data?.statusMessage || err?.statusMessage || err?.message || 'Error inesperado'
 }

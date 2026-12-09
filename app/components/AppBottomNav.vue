@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ group: any }>()
+const props = defineProps<{ group: GroupDetail }>()
 const emit = defineEmits<{ more: [] }>()
 const route = useRoute()
 const MAIN = ['agenda', 'members', 'repertoire', 'communications']

@@ -28,6 +28,15 @@ export default defineEventHandler(async (event) => {
     b.eventId ?? null,
     b.note ?? null,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'payments',
+    action: 'payment.create',
+    entity: 'payment',
+    entityId: id,
+    summary: `Movimiento creado: ${b.concept} (${fmtMoney(b.amount, b.currency)})`,
+    after: { type: b.type, concept: b.concept, amount: b.amount, currency: b.currency },
+  })
   setResponseStatus(event, 201)
   return { data: { id } }
 })

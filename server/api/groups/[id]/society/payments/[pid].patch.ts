@@ -28,5 +28,15 @@ export default defineEventHandler(async (event) => {
     p.id,
   )
   logSociety(m.group_id, p.society_member_id, 'cobro', `${p.concept}: ${b.status}`)
+  audit(event, {
+    groupId: m.group_id,
+    area: 'payments',
+    action: 'society.payment.update',
+    entity: 'society_payment',
+    entityId: p.id,
+    summary: `Cobro ${b.status}: ${p.concept} (${fmtMoney(p.amount_cents / 100)})`,
+    before: pick(p, ['status', 'method']),
+    after: { status: b.status, method: b.method ?? p.method },
+  })
   return { data: { id: p.id, status: b.status } }
 })

@@ -77,7 +77,15 @@
           <tbody>
             <tr v-for="m in shown" :key="m.id">
               <td class="primary-cell">{{ m.fullName }}</td>
-              <td data-label="Email" class="cell-wrap">{{ m.email }}</td>
+              <td data-label="Email" class="cell-wrap">
+                {{ m.email }}
+                <span
+                  v-if="m.emailOptOut"
+                  class="badge"
+                  title="Se dio de baja de los comunicados por email"
+                  >Sin comunicados</span
+                >
+              </td>
               <td data-label="Cuota">{{ m.feePlanName || '—' }}</td>
               <td data-label="Estado"><StatusBadge kind="societyMember" :value="m.status" /></td>
               <td data-label="Pago">
@@ -538,7 +546,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ group: any }>()
+const props = defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const base = `/api/groups/${id}/society`
 const headers = useRequestHeaders(['cookie'])
@@ -549,20 +557,20 @@ const tabs = [
   ['payments', 'Cobros y remesas'],
   ['board', 'Junta y documentos'],
   ['settings', 'Ajustes y comunicados'],
-]
+] as const
 const STATUS_FILTERS = [
   ['', 'Todos'],
   ['active', 'Activos'],
   ['pending', 'Pendientes'],
   ['inactive', 'Baja'],
-]
-const tab = ref('members')
+] as const
+const tab = ref<string>('members')
 const error = ref('')
 const memberOpen = ref(false),
   importOpen = ref(false)
 
-const load = (path: string) =>
-  useFetch<any>(base + path, { headers, default: () => ({ data: [] }) })
+const load = <T,>(path: string, empty: T) =>
+  useFetch<Api<T>>(base + path, { headers, default: () => ({ data: empty }) })
 const [
   { data: mData, refresh: rMembers },
   { data: pData, refresh: rPlans },
@@ -571,23 +579,27 @@ const [
   { data: boardData, refresh: rBoard },
   { data: dData, refresh: rDocs },
   { data: sData, refresh: rSettings },
-] = await Promise.all(
-  ['/members', '/plans', '/payments', '/sepa/batches', '/board', '/documents', '/settings'].map(
-    load,
-  ),
-)
-const members = computed<any[]>(() => mData.value.data),
-  plans = computed<any[]>(() => pData.value.data),
-  payments = computed<any[]>(() => payData.value.data)
-const batches = computed<any[]>(() => bData.value.data),
-  board = computed<any[]>(() => boardData.value.data),
-  docs = computed<any[]>(() => dData.value.data)
+] = await Promise.all([
+  load<Socio[]>('/members', []),
+  load<FeePlan[]>('/plans', []),
+  load<SocietyPayment[]>('/payments', []),
+  load<SepaBatch[]>('/sepa/batches', []),
+  load<BoardMember[]>('/board', []),
+  load<SocietyDocument[]>('/documents', []),
+  load<Partial<SocietySettings>>('/settings', {}),
+])
+const members = computed(() => mData.value.data),
+  plans = computed(() => pData.value.data),
+  payments = computed(() => payData.value.data)
+const batches = computed(() => bData.value.data),
+  board = computed(() => boardData.value.data),
+  docs = computed(() => dData.value.data)
 const refreshAll = () => Promise.all([rMembers(), rPlans(), rPay(), rBatches(), rBoard(), rDocs()])
 const count = (s: string) => members.value.filter((m) => m.status === s).length
 const overdue = computed(() => members.value.filter((m) => !m.upToDate).length)
 
 const q = ref(''),
-  statusFilter = ref(''),
+  statusFilter = ref<string>(''),
   onlyOverdue = ref(false)
 const shown = computed(() =>
   members.value.filter(
@@ -599,11 +611,15 @@ const shown = computed(() =>
   ),
 )
 
-async function api(path: string, method = 'POST', body?: any) {
-  return $fetch<any>(base + path, { method: method as any, body })
+async function api<T = unknown>(
+  path: string,
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
+  body?: Record<string, unknown>,
+) {
+  return $fetch<Api<T>>(base + path, { method, body })
 }
-const patch = (sid: string, body: any) => api(`/members/${sid}`, 'PATCH', body)
-async function act(fn: () => Promise<any>) {
+const patch = (sid: string, body: Record<string, unknown>) => api(`/members/${sid}`, 'PATCH', body)
+async function act(fn: () => Promise<unknown>) {
   error.value = ''
   try {
     await fn()
@@ -614,7 +630,7 @@ async function act(fn: () => Promise<any>) {
     return false
   }
 }
-async function remove(m: any) {
+async function remove(m: Socio) {
   const ok = await ask({
     title: `¿Borrar a ${m.fullName}?`,
     message: 'Se eliminarán sus cobros e historial. No se puede deshacer.',
@@ -623,7 +639,7 @@ async function remove(m: any) {
   })
   if (ok) act(() => api(`/members/${m.id}`, 'DELETE'))
 }
-async function removeDoc(d: any) {
+async function removeDoc(d: SocietyDocument) {
   const ok = await ask({
     title: `¿Borrar «${d.title}»?`,
     confirmLabel: 'Borrar',
@@ -633,7 +649,7 @@ async function removeDoc(d: any) {
 }
 
 const nm = reactive({ fullName: '', email: '', nif: '', feePlanId: '', iban: '' })
-const clean = (o: Record<string, any>) =>
+const clean = (o: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null))
 async function addMember() {
   const ok = await act(async () => {
@@ -644,12 +660,21 @@ async function addMember() {
 }
 
 const csv = ref(''),
-  importResult = ref<any>(null)
+  importResult = ref<{
+    valid: number
+    total: number
+    imported: number
+    errors?: { row: number | string; error: string }[]
+  } | null>(null)
 async function importCsv(dryRun: boolean) {
   error.value = ''
   try {
     importResult.value = (
-      await api(`/import${dryRun ? '?dryRun=true' : ''}`, 'POST', { csv: csv.value })
+      await api<NonNullable<typeof importResult.value>>(
+        `/import${dryRun ? '?dryRun=true' : ''}`,
+        'POST',
+        { csv: csv.value },
+      )
     ).data
     await refreshAll()
   } catch (e) {
@@ -676,13 +701,15 @@ const gen = reactive({ period: String(new Date().getFullYear()), dueDate: '' }),
   genResult = ref('')
 const generate = () =>
   act(async () => {
-    const r = await api('/fees/generate', 'POST', gen)
+    const r = await api<{ created: number; skipped: number }>('/fees/generate', 'POST', gen)
     genResult.value = `${r.data.created} cuotas creadas, ${r.data.skipped} ya existían.`
   })
 const batchDate = ref('')
 const makeBatch = () =>
   act(async () => {
-    const r = await api('/sepa/batches', 'POST', { collectionDate: batchDate.value })
+    const r = await api<{ count: number; skipped: number }>('/sepa/batches', 'POST', {
+      collectionDate: batchDate.value,
+    })
     genResult.value = `Remesa de ${r.data.count} cobros creada (${r.data.skipped} sin mandato).`
   })
 
@@ -707,7 +734,7 @@ const upload = () =>
     if (file.value) file.value.value = ''
   })
 
-const st = reactive<any>({
+const st = reactive<SocietySettings>({
   creditorName: '',
   creditorIban: '',
   creditorId: '',
@@ -721,7 +748,7 @@ const mail = reactive({ subject: '', body: '', status: 'active' }),
   mailResult = ref('')
 const sendMailing = () =>
   act(async () => {
-    const r = await api('/mailings', 'POST', mail)
+    const r = await api<{ recipients: number }>('/mailings', 'POST', mail)
     mailResult.value = `Enviado a ${r.data.recipients} socios.`
     mail.subject = ''
     mail.body = ''

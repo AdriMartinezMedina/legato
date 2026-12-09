@@ -67,7 +67,23 @@ after(async () => {
 })
 
 const pages = () => ({
-  anon: ['/login', '/register', '/pricing', `/s/${username}`],
+  anon: [
+    '/login',
+    '/register',
+    '/forgot-password',
+    `/reset-password?token=${'a'.repeat(64)}`,
+    '/pricing',
+    '/unsubscribe?t=x',
+    '/verify-email?token=x',
+    '/confirm-email?token=x',
+    '/parental-consent?token=x',
+    '/legal/aviso-legal',
+    '/legal/privacidad',
+    '/legal/cookies',
+    '/legal/terminos',
+    '/legal/dpa',
+    `/s/${username}`,
+  ],
   admin: [
     '/',
     '/welcome',
@@ -84,6 +100,7 @@ const pages = () => ({
     `/groups/${gid}/inventory`,
     `/groups/${gid}/offers`,
     `/groups/${gid}/society`,
+    `/groups/${gid}/audit`,
     `/groups/${gid}/billing`,
   ],
   musician: ['/offers', '/portal', `/groups/${gid}`, `/groups/${gid}/events/${eid}`],

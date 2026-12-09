@@ -56,7 +56,7 @@
           <OfferApplications
             :apps="apps"
             :loading="loadingApps"
-            @mark="(a, s) => mark(open, a, s)"
+            @mark="(a, s) => open && mark(open, a, s)"
           />
         </template>
         <p v-else class="muted">Elige una vacante para ver sus candidatos.</p>
@@ -107,18 +107,18 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const isDesktop = useIsDesktop()
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/offers`, { headers })
-const { data: ins } = await useFetch<any>('/api/instruments')
-const offers = computed(() => data.value?.data as any[])
-const instruments = computed(() => ins.value?.data as any[])
+const { data, refresh } = await useFetch<Api<GroupOffer[]>>(`/api/groups/${id}/offers`, { headers })
+const { data: ins } = await useFetch<Api<Instrument[]>>('/api/instruments')
+const offers = computed(() => data.value?.data)
+const instruments = computed(() => ins.value?.data)
 const form = reactive({ title: '', instrumentId: '', description: '' })
 const error = ref(''),
-  open = ref<any>(null),
-  apps = ref<any[]>([]),
+  open = ref<GroupOffer | null>(null),
+  apps = ref<OfferApplication[]>([]),
   loadingApps = ref(false),
   formOpen = ref(false)
 
@@ -140,10 +140,12 @@ async function create() {
     error.value = errorMessage(e)
   }
 }
-async function load(o: any) {
-  apps.value = (await $fetch<any>(`/api/groups/${id}/offers/${o.id}/applications`)).data
+async function load(o: GroupOffer) {
+  apps.value = (
+    await $fetch<Api<OfferApplication[]>>(`/api/groups/${id}/offers/${o.id}/applications`)
+  ).data
 }
-async function toggle(o: any) {
+async function toggle(o: GroupOffer) {
   open.value = open.value?.id === o.id && !isDesktop.value ? null : o
   if (open.value) {
     loadingApps.value = true
@@ -151,7 +153,7 @@ async function toggle(o: any) {
     loadingApps.value = false
   }
 }
-async function mark(o: any, a: any, status: string) {
+async function mark(o: GroupOffer, a: OfferApplication, status: string) {
   await $fetch(`/api/groups/${id}/offers/${o.id}/applications/${a.id}`, {
     method: 'PATCH',
     body: { status },

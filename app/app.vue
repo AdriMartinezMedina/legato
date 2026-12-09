@@ -16,16 +16,19 @@
       </nav>
     </header>
     <main class="content"><NuxtPage /></main>
+    <LegalFooter />
     <UiHost />
   </div>
 
   <div v-else :class="['shell', 'shell--app', inGroup && 'has-bottomnav']">
-    <AppSidebar :group="inGroup ? group : null" />
+    <AppSidebar :group="openGroup" />
     <div class="grow">
       <header class="topbar">
-        <NuxtLink v-if="inGroup" :to="`/groups/${group.id}`" class="topbar__title">
-          <span class="avatar avatar--square avatar--sm">{{ initials(group.displayName) }}</span>
-          <span class="truncate">{{ group.displayName }}</span>
+        <NuxtLink v-if="openGroup" :to="`/groups/${openGroup.id}`" class="topbar__title">
+          <span class="avatar avatar--square avatar--sm">{{
+            initials(openGroup.displayName)
+          }}</span>
+          <span class="truncate">{{ openGroup.displayName }}</span>
         </NuxtLink>
         <NuxtLink v-else to="/" class="topbar__title">
           <BrandMark :size="28" />
@@ -51,10 +54,14 @@
           }}</span>
         </button>
       </header>
-      <main class="content"><NuxtPage /></main>
+      <main class="content">
+        <EmailVerifyBanner v-if="user && user.emailVerified === false" :email="user.email" />
+        <ParentalConsentBanner v-if="user?.parentalConsentPending" />
+        <NuxtPage />
+      </main>
     </div>
-    <AppBottomNav v-if="inGroup" :group="group" @more="drawer = true" />
-    <NavDrawer v-model:open="drawer" :group="inGroup ? group : null" />
+    <AppBottomNav v-if="openGroup" :group="openGroup" @more="drawer = true" />
+    <NavDrawer v-model:open="drawer" :group="openGroup" />
     <UiHost />
   </div>
 </template>
@@ -66,14 +73,29 @@ const { unread, poll } = useNotifications()
 const group = useCurrentGroup()
 const drawer = ref(false)
 
+// Pantallas de cuenta a pantalla completa (AuthLayout), con o sin sesión
+const AUTH_PAGES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/unsubscribe',
+  '/verify-email',
+  '/confirm-email',
+  '/parental-consent',
+]
 const layout = computed(() => {
-  if (route.path === '/login' || route.path === '/register') return 'auth'
-  if (!user.value || route.path.startsWith('/oauth/')) return 'public'
+  if (AUTH_PAGES.includes(route.path)) return 'auth'
+  // Los textos legales se leen igual con o sin sesión
+  if (!user.value || route.path.startsWith('/oauth/') || route.path.startsWith('/legal'))
+    return 'public'
   return 'app'
 })
 const inGroup = computed(
   () => route.path.startsWith('/groups/') && !!group.value && route.params.id === group.value.id,
 )
+/** La agrupación abierta, solo mientras se navega por ella. */
+const openGroup = computed(() => (inGroup.value ? group.value : null))
 const TITLES: Record<string, string> = {
   '/': 'Mis agrupaciones',
   '/welcome': 'Primeros pasos',

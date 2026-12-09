@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<Communication[]> => {
   const m = requireMember(event)
   const isAdmin = m.role === 'admin'
   const rows = all(

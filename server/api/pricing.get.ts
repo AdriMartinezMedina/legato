@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<PricingInfo> => {
   const q = getQuery(event)
   const members = q.members === undefined ? undefined : Number(q.members)
   if (members !== undefined && (!Number.isInteger(members) || members < 0 || members > 100000)) {
