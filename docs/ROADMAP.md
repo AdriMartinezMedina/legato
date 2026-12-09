@@ -218,7 +218,7 @@ _Las limitaciones actuales están documentadas en DEPLOY.md: una sola instancia,
 - [x] **Backups continuos** con Litestream (SQLite → S3/R2) en la imagen de producción; la CI restaura la réplica en cada PR. Cada mes, un workflow restaura la réplica real de producción y la verifica (integridad, tablas, frescura con un latido y muestra de archivos del bucket); plan de recuperación en DESPLIEGUE §8.2.
 - [x] Ficheros (partituras y documentos) en **almacenamiento de objetos** (S3, R2 o MinIO) con URLs firmadas, migración de los que había en la BD y borrado en cascada. El audio llegará con el repertorio avanzado.
 - [ ] Capa de datos que permita **migrar a PostgreSQL** cuando haga falta (más de 500 agrupaciones o varias instancias): migraciones versionadas y consultas aisladas por `group_id`.
-- [ ] Rate limit y cola de trabajos compartidos (Redis, o una tabla en Postgres) para poder escalar horizontalmente.
+- [x] Rate limit y cola de trabajos compartidos en la BD (tablas `rate_limits` y `job_leases`, y mensajes reclamados en las colas), sin Redis: funciona con SQLite y con Turso.
 - [x] Observabilidad: Sentry o GlitchTip (servidor y navegador, sin datos personales), logs JSON con `requestId` y alertas de colas de email y push atascadas. Pendiente: métricas (OpenTelemetry).
 - [ ] Rendimiento: presupuesto de bundle, carga diferida de módulos pesados (StageEditor, visor PDF), caché HTTP de recursos y paginación con cursor en todas las tablas.
 - [ ] Entornos _staging_ y producción, despliegue con un clic y migraciones automáticas.

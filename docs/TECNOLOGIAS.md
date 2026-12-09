@@ -37,7 +37,7 @@
 | **Prettier**                   | Formato común a todos mis proyectos Nuxt (`.prettierrc`)               |
 | **GitHub Actions**             | CI: lint, build y tests en cada push y pull request                    |
 | **Docker**                     | Imagen de producción (`Dockerfile`) y de demo (`Dockerfile.vercel`)    |
-| **Vercel** (Container runtime) | Hosting de la demo pública                                             |
+| **Vercel** (Container runtime) | Hosting de producción y de la demo pública                             |
 
 ## Dependencias
 

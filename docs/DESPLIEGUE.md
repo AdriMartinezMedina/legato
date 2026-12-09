@@ -10,13 +10,15 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
   (las sesiones se pierden al cambiar de instancia).
 - Al arrancar se cargan los datos de ejemplo si no existen (`scripts/demo-start.mjs` → `scripts/seed.mjs`, idempotente).
   Mientras tanto, `server/middleware/demo-seeding.ts` responde 503 (con recarga automática) a las visitas.
-- `NUXT_PUBLIC_DEMO=1` muestra en `/login` un botón para entrar con la cuenta de demostración.
+- `NUXT_PUBLIC_DEMO=1` muestra en `/login` un botón para entrar con la cuenta de demostración y hace que
+  `scripts/vercel-start.mjs` arranque en modo demo. La imagen es la misma que la de producción (§1.1), así que la demo
+  se distingue **solo** por sus variables de proyecto: `NUXT_PUBLIC_DEMO=1` y `LEGATO_MAIL_TRANSPORT=log`.
 - **Reinicio diario** (04:00 UTC, `.github/workflows/demo-reset.yml`): `POST /api/demo/reset` con la cabecera
   `x-demo-reset-token` vacía la BD (salvo el catálogo de instrumentos) y vuelve a cargar los datos de ejemplo. Solo
   existe si el proyecto de Vercel tiene `LEGATO_DEMO_RESET_TOKEN` (si no, 404); el mismo valor va en el secreto
   `DEMO_RESET_TOKEN` del repositorio. También se lanza a mano desde la pestaña Actions.
-- Variables definidas en el proyecto de Vercel: `PORT=3000`, `LEGATO_BASE_URL` (URL pública), `TURSO_DATABASE_URL` y
-  `TURSO_AUTH_TOKEN` (integración del Marketplace de Vercel).
+- Variables definidas en el proyecto de Vercel: `PORT=3000`, `LEGATO_BASE_URL` (URL pública), `NUXT_PUBLIC_DEMO=1`,
+  `LEGATO_MAIL_TRANSPORT=log`, `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` (integración del Marketplace de Vercel).
 - Cada push a `master` (al publicar una versión) despliega en producción. Las demás ramas no despliegan
   (`git.deploymentEnabled` en `vercel.json`): el plan Hobby permite 100 despliegues al día para toda la cuenta y el
   04/12/2026 las vistas previas lo agotaron. Para una vista previa puntual, `vercel` desde la CLI. Ver
@@ -27,17 +29,59 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
   nuevas, de previews, se conservan). Corre también los lunes a las 05:00 UTC y a mano desde Actions. Necesita el
   secreto `VERCEL_TOKEN` (token de Vercel con acceso al equipo); sin él no hace nada.
 
-**No es un despliegue de producción**: para datos reales usa una de las opciones siguientes, con disco persistente.
+**No es un despliegue de producción**: para datos reales usa la sección 1.
 
 Legato es una única aplicación Node (Nuxt/Nitro) con base de datos SQLite en un archivo. Requiere **Node 24** (usa `node:sqlite`). Con un archivo SQLite funciona como **una sola instancia**: no la escales horizontalmente. Para varias instancias,
-apunta `LEGATO_DB` a una BD libSQL remota (Turso); los límites de peticiones siguen viviendo en memoria de cada
-instancia.
+apunta `LEGATO_DB` a una BD libSQL remota (Turso): los límites de peticiones, el turno de las tareas programadas y las
+colas de email y push se coordinan en esa BD compartida (§6.2).
 
-## 1. Producción: VPS con Docker, SQLite y Litestream (recomendada)
+## 1. Producción
 
-Es el despliegue de producción elegido para la 1.0: un servidor pequeño con **una instancia** de Legato, la base SQLite
+### 1.1 En Vercel (recomendada)
+
+Es el despliegue de producción de la 1.0: un proyecto de Vercel **distinto del de la demo** (`legato-prod`), con la
+misma imagen ([`Dockerfile.vercel`](../Dockerfile.vercel)), su propia BD de Turso y los archivos en R2. Vercel reparte las
+peticiones entre varias instancias, que se coordinan en la BD (§6.2).
+
+| Pieza                          | Qué es                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Proyecto `legato-prod`         | Framework _Container_, región **`dub1`** (Dublín, junto a la BD), rama de producción `master`           |
+| BD Turso `legato-prod`         | Integración del Marketplace, región `dub1`, conectada solo al entorno _Production_. Nunca la de la demo |
+| Bucket R2 `legato-files`       | Partituras y documentos (§8.1), jurisdicción UE                                                         |
+| Cron de Vercel (`vercel.json`) | `GET /api/jobs/run` cada 5 minutos con `Authorization: Bearer $CRON_SECRET`                             |
+
+Las instancias se apagan tras unos minutos sin tráfico, así que el planificador interno no es fiable: en producción va
+`LEGATO_SCHEDULER=off` y las tareas las lanza el cron de Vercel. El cron se declara en `vercel.json`, que comparten los
+dos proyectos; en la demo, sin `CRON_SECRET`, la ruta responde 404 y la demo sigue con su planificador interno.
+
+Variables del proyecto (entorno _Production_):
+
+| Variable                                                     | Valor                                                                           |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`                     | Las pone la integración de Turso al conectar la BD                              |
+| `LEGATO_BASE_URL`                                            | URL pública (`https://legato-prod.vercel.app` hasta tener dominio)              |
+| `LEGATO_SCHEDULER`                                           | `off`                                                                           |
+| `CRON_SECRET`                                                | Aleatorio y largo; Vercel lo envía en las llamadas del cron                     |
+| `LEGATO_SECRET`, `LEGATO_ENCRYPTION_KEY`                     | Aleatorios (§4). Guarda la clave de cifrado también en tu gestor de contraseñas |
+| `LEGATO_S3_ENDPOINT`, `LEGATO_S3_BUCKET`, `LEGATO_S3_REGION` | `https://<cuenta>.eu.r2.cloudflarestorage.com`, `legato-files`, `auto`          |
+| `LEGATO_S3_ACCESS_KEY_ID`, `LEGATO_S3_SECRET_ACCESS_KEY`     | Clave de R2 de lectura y escritura limitada a `legato-files`                    |
+| `LEGATO_LEGAL_*`, `LEGATO_MAIL_*`, `SENTRY_DSN`…             | Como en cualquier instalación (§4, §5, §6.1)                                    |
+
+**Sin `NUXT_PUBLIC_DEMO`.** Con ella, el arranque cargaría los datos de ejemplo. Sin BD remota, `scripts/vercel-start.mjs`
+se niega a arrancar en vez de usar un archivo efímero.
+
+**Copias**: Turso guarda copias y permite restaurar a un momento anterior dentro del periodo de su plan (panel de Turso →
+la BD → _Restore_). Litestream (§1.2) no se usa aquí.
+
+**Coste**: el proyecto se factura por uso (CPU activa, memoria e invocaciones) contra el saldo incluido en Vercel Pro;
+pon un límite en _Settings → Billing → Spend Management_. El plan gratuito de Turso lo comparten todas las BD de la
+cuenta (demo incluida).
+
+### 1.2 En un VPS con Docker, SQLite y Litestream
+
+Alternativa sin Vercel: un servidor pequeño con **una instancia** de Legato, la base SQLite
 en un volumen local y [Litestream](https://litestream.io) copiando cada cambio a un almacenamiento de objetos. Así se
-evitan los límites de Vercel Hobby (que no admite uso comercial) y el coste de una BD gestionada. Un VPS de 2 vCPU y
+evita depender de Vercel y de una BD gestionada. Un VPS de 2 vCPU y
 2–4 GB (Hetzner, OVH, Scaleway… en la UE, por el RGPD) aguanta cientos de agrupaciones.
 
 | Pieza                                                           | Qué hace                                                                                                     |
@@ -64,6 +108,7 @@ Pasos:
 3. Comprueba `https://<tu dominio>/api/health` (`{"status":"ok"}`) y apúntalo en tu monitor de disponibilidad.
 
 Para R2: `LITESTREAM_REPLICA_URL=s3://<bucket>/prod`, `LITESTREAM_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com`
+(`https://<cuenta>.eu.r2.cloudflarestorage.com` si el bucket es de jurisdicción UE)
 y `LITESTREAM_REGION=auto`. Sin `LITESTREAM_REPLICA_URL` la imagen funciona igual, pero sin copia continua (lo avisa al
 arrancar).
 
@@ -86,7 +131,7 @@ Ejecútalo bajo systemd o pm2 con reinicio automático. El directorio de `LEGATO
 
 ## 3. Proxy inverso y HTTPS
 
-El `docker-compose.yml` de la sección 1 ya incluye Caddy ([`deploy/Caddyfile`](../deploy/Caddyfile)) y fija las tres variables siguientes. Sin Docker, termina TLS con Caddy o nginx y reenvía a `127.0.0.1:3000`. Con Caddy:
+El `docker-compose.yml` de la sección 1.2 ya incluye Caddy ([`deploy/Caddyfile`](../deploy/Caddyfile)) y fija las tres variables siguientes. Sin Docker, termina TLS con Caddy o nginx y reenvía a `127.0.0.1:3000`. Con Caddy:
 
 ```
 legato.tudominio.com {
@@ -102,7 +147,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | `LEGATO_DB`                                                             | Ruta del archivo SQLite, o URL `libsql://` / `https://` de Turso o sqld                                        | `./data/legato.db`                         |
 | `LITESTREAM_REPLICA_URL`                                                | Réplica continua de la BD (imagen Docker): `s3://bucket/ruta` o `file:///ruta`. Sin ella no hay copia continua | —                                          |
-| `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`                              | Endpoint y región S3 compatibles (R2: `https://<cuenta>.r2.cloudflarestorage.com` y `auto`)                    | —                                          |
+| `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`                              | Endpoint y región S3 compatibles (R2: `https://<cuenta>[.eu].r2.cloudflarestorage.com` y `auto`)               | —                                          |
 | `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY`              | Credenciales del bucket de la réplica                                                                          | —                                          |
 | `LEGATO_S3_ENDPOINT`, `LEGATO_S3_BUCKET`, `LEGATO_S3_REGION`            | Almacenamiento de partituras y documentos (sección 8.1). Con bucket, los archivos salen de la BD               | — (en la BD)                               |
 | `LEGATO_S3_ACCESS_KEY_ID`, `LEGATO_S3_SECRET_ACCESS_KEY`                | Credenciales del bucket de archivos                                                                            | —                                          |
@@ -115,6 +160,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_CSP_REPORT_URI`                                                 | URL que recibe los informes de violación de la CSP                                                             | —                                          |
 | `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                                                               | desactivado                                |
 | `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                                                                   | desactivado                                |
+| `LEGATO_RATE_LIMIT_STORE`                                               | `db` (compartido entre instancias, §6.2) o `memory` (por proceso)                                              | `db`                                       |
 | `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                                                     | 120                                        |
 | `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                                                                      | 10                                         |
 | `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                                                              | 30                                         |
@@ -128,6 +174,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_ACCESS_LOG`                                                     | `1` registra cada petición                                                                                     | desactivado                                |
 | `LEGATO_QUEUE_STUCK_MINUTES`, `LEGATO_QUEUE_FAILED_ALERT`               | Umbrales de alerta de las colas de email y push                                                                | `30`; `10`                                 |
 | `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                                                       | desactivado                                |
+| `CRON_SECRET`                                                           | Habilita `GET /api/jobs/run` con `Authorization: Bearer` (Vercel Cron, §1.1)                                   | desactivado                                |
 | `LEGATO_MAIL_TRANSPORT`                                                 | `smtp`, `resend`, `postmark`, `webhook` o `log` (ver §5)                                                       | `webhook` si hay webhook; si no, sin envío |
 | `LEGATO_SMTP_URL` / `LEGATO_RESEND_KEY` / `LEGATO_POSTMARK_TOKEN`       | Credenciales del transporte elegido                                                                            | —                                          |
 | `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text,html,headers`)                                           | —                                          |
@@ -189,6 +236,9 @@ Por defecto corre un planificador interno (recordatorios, envío de emails, etc.
 curl -fsS -X POST -H "x-cron-secret: $LEGATO_CRON_SECRET" https://legato.tudominio.com/api/jobs/run
 ```
 
+En Vercel lo hace el cron de `vercel.json` (`GET /api/jobs/run` cada 5 minutos, con `CRON_SECRET`; §1.1). Si dos
+disparos coinciden, el turno de §6.2 deja pasar solo uno.
+
 ### 6.1 Monitorización, logs y alertas
 
 **Logs.** En producción cada línea es un JSON (`time`, `level`, `msg`, `requestId` y campos), legible con
@@ -220,6 +270,21 @@ avisa como mucho una vez por hora y cola. Crea en Sentry una regla de alerta (em
 
 **Disponibilidad.** Vigila `/api/health` desde fuera (UptimeRobot, Better Stack, Uptime Kuma…).
 
+### 6.2 Varias instancias
+
+Todo lo que antes vivía en la memoria del proceso se coordina ahora en la base de datos, así que varias instancias
+sobre la misma BD (la demo en Vercel con Turso, o réplicas detrás de un balanceador) se comportan como una sola:
+
+- **Límites de peticiones** (login, registro, recuperación de contraseña, API v1...): un contador por clave en la
+  tabla `rate_limits`, que se incrementa con un único `UPSERT` atómico. Los intentos se suman entre instancias.
+  `LEGATO_RATE_LIMIT_STORE=memory` vuelve al contador por proceso.
+- **Tareas programadas**: cada pasada toma un turno (`job_leases`) de 10 minutos; si otra instancia lo tiene, la
+  pasada se salta (`{ skipped: true }`). Si la instancia muere, el turno caduca solo.
+- **Colas de email y push**: cada mensaje se reclama (`status = 'sending'`) antes de enviarlo, así que nunca sale dos
+  veces. Si la instancia que lo reclamó muere, vuelve a la cola a los 10 minutos.
+
+Con SQLite en un archivo local esto no permite escalar: el archivo no se comparte entre servidores (§1.2).
+
 ## 7. Stripe
 
 1. Define `STRIPE_SECRET_KEY`.
@@ -228,7 +293,9 @@ avisa como mucho una vez por hora y cola. Crea en Sentry una regla de alerta (em
 
 ## 8. Copias de seguridad
 
-Con la imagen de producción y `LITESTREAM_REPLICA_URL` (sección 1), la copia es **continua**: cada cambio llega a la
+En Vercel (§1.1) las copias de la BD las hace Turso; esta sección describe el VPS (§1.2) y los archivos (§8.1).
+
+Con la imagen del VPS y `LITESTREAM_REPLICA_URL` (sección 1.2), la copia es **continua**: cada cambio llega a la
 réplica en un segundo, con una instantánea diaria y 7 días de historial.
 
 **Restaurar** (en otro servidor o tras perder el volumen): basta con arrancar la imagen con un volumen vacío y las mismas
@@ -281,7 +348,8 @@ redirige a una **URL firmada válida 5 minutos**; el bucket debe ser **privado**
 (`scores/<agrupación>/<id>.pdf`, `documents/<agrupación>/<id>.<ext>`) no llevan el nombre original del archivo.
 
 Para R2: `LEGATO_S3_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com`, `LEGATO_S3_BUCKET=<bucket>` y
-`LEGATO_S3_REGION=auto`. Para S3 de AWS: `https://s3.<región>.amazonaws.com` y la región.
+`LEGATO_S3_REGION=auto`. Si el bucket es de jurisdicción UE (recomendado por el RGPD), el endpoint lleva `.eu.`:
+`https://<cuenta>.eu.r2.cloudflarestorage.com`. Para S3 de AWS: `https://s3.<región>.amazonaws.com` y la región.
 
 - **Migración**: al activar el bucket en una instalación con archivos dentro de la BD, la tarea programada los sube
   por lotes (25 de cada tabla por pasada, cada 5 minutos) y vacía su columna en la BD. El espacio liberado se reutiliza;
@@ -342,10 +410,11 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] HTTPS activo; `LEGATO_SECURE_COOKIES=1`, `LEGATO_HSTS=1` (imprescindible también para la PWA y las apps nativas)
 - [ ] `LEGATO_BASE_URL` con la URL pública correcta
 - [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
-- [ ] Volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
+- [ ] Vercel: BD de Turso propia conectada solo a producción, sin `NUXT_PUBLIC_DEMO`, `LEGATO_SCHEDULER=off` y `CRON_SECRET`; restauración de Turso probada en una BD aparte
+- [ ] VPS: volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
 - [ ] `/api/health` vigilado por un monitor de disponibilidad
 - [ ] `SENTRY_DSN` (y `NUXT_PUBLIC_SENTRY_DSN`) con un error de prueba recibido y una regla de alerta para las colas atascadas (§6.1)
-- [ ] Secretos de solo lectura del workflow de restauración mensual definidos y una primera ejecución manual en verde
+- [ ] VPS: secretos de solo lectura del workflow de restauración mensual definidos y una primera ejecución manual en verde
 - [ ] `LEGATO_S3_*` definidas con un bucket **privado** para partituras y documentos (versionado activado si el proveedor lo permite)
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
 - [ ] Transporte de email configurado y probado, con SPF, DKIM y DMARC en el dominio del remitente
@@ -353,7 +422,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] CSP activa (`LEGATO_CSP` sin definir u `on`); si un proxy o CDN reescribe el HTML, comprueba que no inyecta scripts sin nonce
 - [ ] `LEGATO_ENCRYPTION_KEY` definida y guardada en un gestor de secretos, fuera de las copias de la BD
 - [ ] Stripe en modo live con webhook verificado (si cobras)
-- [ ] Una sola instancia en ejecución
+- [ ] VPS: una sola instancia en ejecución
 - [ ] `npm run build && npm test` en verde antes de cada despliegue
 - [ ] Datos de seeds ausentes
 - [ ] `LEGATO_LEGAL_*` definidas (sin ellas el arranque avisa y las páginas legales lo advierten) y los textos de `/legal` revisados por un profesional

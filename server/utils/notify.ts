@@ -133,7 +133,19 @@ export function runReminders(now = Date.now()) {
   return sent
 }
 
+/** Una pasada de las tareas como mucho a la vez entre todas las instancias; caduca sola si la instancia muere. */
+const JOBS_LEASE_MS = 10 * 60_000
+
 export async function runJobs() {
+  if (!acquireLease('jobs', JOBS_LEASE_MS)) return { skipped: true as const }
+  try {
+    return await runJobsNow()
+  } finally {
+    releaseLease('jobs')
+  }
+}
+
+async function runJobsNow() {
   // Latido: la restauración mensual de la copia (scripts/verify-backup.mjs) mide con él cuánto se ha retrasado la réplica
   run(
     `INSERT INTO app_config (key, value) VALUES ('heartbeat_at', ?)
@@ -141,6 +153,7 @@ export async function runJobs() {
     new Date().toISOString(),
   )
   purgeExpired()
+  purgeRateLimits()
   encryptAtRest()
   const reminders = runReminders()
   const emails = await flushOutbox()

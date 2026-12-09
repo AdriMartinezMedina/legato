@@ -360,6 +360,9 @@ export function useDb(): Db {
     // Archivo en el almacenamiento de objetos (server/utils/storage.ts); NULL = bytes en `data`
     ['score_files', 'storage_key', 'TEXT'],
     ['society_documents', 'storage_key', 'TEXT'],
+    // Colas: cuándo reclamó el mensaje una instancia para enviarlo (status = 'sending'); ver server/utils/leases.ts
+    ['email_outbox', 'claimed_at', 'INTEGER'],
+    ['push_outbox', 'claimed_at', 'INTEGER'],
   ]) {
     const have = db
       .prepare(`PRAGMA table_info(${table})`)
@@ -406,6 +409,9 @@ export function useDb(): Db {
   // Archivos borrados (también en cascada al borrar obras o agrupaciones): su clave se encola y processStorage()
   // la elimina del almacenamiento de objetos
   db.exec(`
+    -- Límites de peticiones y arrendamientos compartidos por todas las instancias (throttle.ts y leases.ts)
+    CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS job_leases (name TEXT PRIMARY KEY, owner TEXT NOT NULL, expires_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS storage_deletions (
       key TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );

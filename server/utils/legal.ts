@@ -178,15 +178,37 @@ function storageProvider(endpoint: string) {
   return host
 }
 
+/** Turso como base de datos remota: su región sale del host (p. ej. `….aws-eu-west-1.turso.io`). */
+export function databaseProvider(url: string) {
+  let host: string
+  try {
+    host = new URL(url).host
+  } catch {
+    return null
+  }
+  if (!host.endsWith('.turso.io')) return null
+  const region = /\.aws-([a-z]+-[a-z]+-\d+)\.turso\.io$/.exec(host)?.[1]
+  const location = !region
+    ? '—'
+    : region.startsWith('eu-')
+      ? `UE (AWS ${region})`
+      : `AWS ${region} (cláusulas contractuales tipo)`
+  return { name: 'Turso (ChiselStrike, Inc.)', location }
+}
+
 export function subprocessors() {
   const out: { name: string; purpose: string; location: string }[] = []
+  const database = databaseProvider(process.env.TURSO_DATABASE_URL || process.env.LEGATO_DB || '')
   const hosting = env('LEGATO_LEGAL_HOSTING')
   if (hosting)
     out.push({
       name: hosting,
-      purpose: 'Alojamiento del servidor y la base de datos',
+      purpose: database
+        ? 'Alojamiento de la aplicación'
+        : 'Alojamiento del servidor y la base de datos',
       location: '—',
     })
+  if (database) out.push({ ...database, purpose: 'Base de datos' })
   // Almacenamiento de objetos: archivos (LEGATO_S3_*) y copias de la BD (Litestream)
   const files = storageKind() === 's3'
   const backups = !!process.env.LITESTREAM_REPLICA_URL?.startsWith('s3:')

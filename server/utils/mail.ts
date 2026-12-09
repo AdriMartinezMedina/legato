@@ -313,12 +313,15 @@ const MAX_ATTEMPTS = 5
 export async function flushOutbox(limit = 50) {
   const transport = mailTransport()
   if (!transport) return 0
+  releaseStaleClaims('email_outbox')
   let sent = 0
   for (const row of all(
     `SELECT * FROM email_outbox WHERE status = 'pending' AND attempts < ? ORDER BY created_at LIMIT ?`,
     MAX_ATTEMPTS,
     limit,
   )) {
+    // Otra instancia puede estar vaciando la cola a la vez: solo envía quien reclama el mensaje
+    if (!claimOutbox('email_outbox', row.id)) continue
     try {
       const rendered = renderEmail(row)
       await deliver(transport, {
@@ -335,7 +338,7 @@ export async function flushOutbox(limit = 50) {
     } catch (e: any) {
       run(
         `UPDATE email_outbox SET attempts = attempts + 1, error = ?,
-           status = CASE WHEN attempts + 1 >= ? THEN 'failed' ELSE status END WHERE id = ?`,
+           status = CASE WHEN attempts + 1 >= ? THEN 'failed' ELSE 'pending' END WHERE id = ?`,
         String(e?.message ?? e).slice(0, 200),
         MAX_ATTEMPTS,
         row.id,

@@ -22,7 +22,9 @@ import {
   newApiKey,
 } from '../server/utils/apiauth.ts'
 import { zonedToEpoch } from '../server/utils/notify.ts'
-import { allow } from '../server/utils/throttle.ts'
+import { hitInMemory } from '../server/utils/throttle.ts'
+import { databaseProvider } from '../server/utils/legal.ts'
+import { secretMatches } from '../server/utils/cron.ts'
 
 test('expandRecurrence: semanal, quincenal, mensual y límites', () => {
   assert.equal(expandRecurrence('2026-09-01T20:00:00', 'weekly', '2026-11-17T23:00:00').length, 12)
@@ -214,13 +216,15 @@ test('zonedToEpoch respeta horario de verano e invierno', () => {
   )
 })
 
-test('límite de peticiones por ventana', () => {
+test('límite de peticiones por ventana (contador en memoria)', () => {
   const t = 1_000_000
-  assert.equal(allow('k1', 2, 1000, t), true)
-  assert.equal(allow('k1', 2, 1000, t + 1), true)
-  assert.equal(allow('k1', 2, 1000, t + 2), false)
-  assert.equal(allow('k2', 2, 1000, t + 2), true)
-  assert.equal(allow('k1', 2, 1000, t + 1001), true)
+  const ok = (k, now) => hitInMemory(k, 2, 1000, now).ok
+  assert.equal(ok('k1', t), true)
+  assert.equal(ok('k1', t + 1), true)
+  assert.equal(ok('k1', t + 2), false)
+  assert.equal(hitInMemory('k1', 2, 1000, t + 2).retryAfterMs, 998)
+  assert.equal(ok('k2', t + 2), true)
+  assert.equal(ok('k1', t + 1001), true)
 })
 
 test('scrub: quita emails, IBAN, tokens y secretos antes de enviar errores fuera', async () => {
@@ -263,4 +267,26 @@ test('scrub: quita emails, IBAN, tokens y secretos antes de enviar errores fuera
   assert.equal(ev.exception.values[0].value, 'No existe [email]')
   assert.deepEqual(ev.breadcrumbs[0].data, { url: '/x?code=[filtrado]', iban: '[filtrado]' })
   assert.deepEqual(ev.extra, { email: '[email]', nested: { secretKey: '[filtrado]' } })
+})
+
+test('databaseProvider reconoce Turso y su región', () => {
+  assert.deepEqual(databaseProvider('libsql://legato-prod-x.aws-eu-west-1.turso.io'), {
+    name: 'Turso (ChiselStrike, Inc.)',
+    location: 'UE (AWS eu-west-1)',
+  })
+  assert.equal(
+    databaseProvider('libsql://db-x.aws-us-east-1.turso.io').location,
+    'AWS us-east-1 (cláusulas contractuales tipo)',
+  )
+  assert.equal(databaseProvider('libsql://db-x.turso.io').location, '—')
+  assert.equal(databaseProvider('./data/legato.db'), null)
+  assert.equal(databaseProvider('http://127.0.0.1:8080'), null)
+})
+
+test('secretMatches exige secreto configurado e igual', () => {
+  assert.equal(secretMatches(undefined, ''), false)
+  assert.equal(secretMatches('', ''), false)
+  assert.equal(secretMatches('abc', 'abd'), false)
+  assert.equal(secretMatches('abc', undefined), false)
+  assert.equal(secretMatches('abc', 'abc'), true)
 })
