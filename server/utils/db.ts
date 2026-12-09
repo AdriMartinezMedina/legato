@@ -328,6 +328,12 @@ export function useDb(): Db {
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
     CREATE INDEX IF NOT EXISTS ix_audit_group ON audit_log(group_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS consents (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL, version TEXT NOT NULL, ip TEXT, user_agent TEXT, detail TEXT,
+      granted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS ix_consents_user ON consents(user_id, kind);
   `)
   for (const [table, col, def] of [
     ['groups', 'referral_code', 'TEXT'],
@@ -361,6 +367,11 @@ export function useDb(): Db {
     ['notify_push', 'INTEGER NOT NULL DEFAULT 1'],
     // Excepciones por categoría y canal (ver notifyprefs.ts)
     ['notify_prefs', "TEXT NOT NULL DEFAULT '{}'"],
+    // Menores de 14 años: datos del tutor y fecha de su autorización (ver legal.ts)
+    ['minor', 'INTEGER NOT NULL DEFAULT 0'],
+    ['guardian_name', 'TEXT'],
+    ['guardian_email', 'TEXT'],
+    ['parental_consent_at', 'TEXT'],
   ]) {
     if (!userCols.includes(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`)
   }

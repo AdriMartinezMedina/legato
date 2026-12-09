@@ -205,6 +205,8 @@
         </button>
       </div>
     </section>
+
+    <AccountPrivacy />
   </div>
 </template>
 

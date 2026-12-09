@@ -53,6 +53,7 @@
       </header>
       <main class="content">
         <EmailVerifyBanner v-if="user && user.emailVerified === false" :email="user.email" />
+        <ParentalConsentBanner v-if="user?.parentalConsentPending" />
         <NuxtPage />
       </main>
     </div>
@@ -78,6 +79,7 @@ const AUTH_PAGES = [
   '/unsubscribe',
   '/verify-email',
   '/confirm-email',
+  '/parental-consent',
 ]
 const layout = computed(() => {
   if (AUTH_PAGES.includes(route.path)) return 'auth'

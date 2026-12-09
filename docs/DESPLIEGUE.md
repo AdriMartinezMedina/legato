@@ -197,4 +197,4 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] Una sola instancia en ejecución
 - [ ] `npm run build && npm test` en verde antes de cada despliegue
 - [ ] Datos de seeds ausentes
-- [ ] Aviso de privacidad/RGPD revisado (se tratan datos personales y bancarios)
+- [ ] Aviso de privacidad/RGPD revisado (se tratan datos personales y bancarios); si cambian los textos, sube `LEGAL_VERSION` en `server/utils/legal.ts`

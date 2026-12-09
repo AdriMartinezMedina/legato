@@ -25,6 +25,38 @@
         />
         <span id="reg-password-hint" class="hint">Mínimo 8 caracteres.</span>
       </div>
+      <label class="check">
+        <input v-model="minor" type="checkbox" data-testid="reg-minor" />
+        <span>Tengo menos de 14 años</span>
+      </label>
+      <fieldset v-if="minor" class="fs stack-sm">
+        <legend class="overline">Tu madre, padre o tutor</legend>
+        <p class="hint">
+          Le enviaremos un email para que autorice tu cuenta. Hasta entonces no podrás unirte a
+          ninguna agrupación.
+        </p>
+        <div class="field">
+          <label for="reg-guardian-name">Nombre</label>
+          <input id="reg-guardian-name" v-model="guardianName" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="reg-guardian-email">Email</label>
+          <input
+            id="reg-guardian-email"
+            v-model="guardianEmail"
+            type="email"
+            required
+            autocomplete="off"
+          />
+        </div>
+      </fieldset>
+      <label class="check">
+        <input v-model="acceptTerms" type="checkbox" required data-testid="reg-terms" />
+        <span>
+          Acepto los <NuxtLink to="/legal/terminos" target="_blank">términos de uso</NuxtLink> y la
+          <NuxtLink to="/legal/privacidad" target="_blank">política de privacidad</NuxtLink>.
+        </span>
+      </label>
       <p v-if="error" class="notice notice--danger" role="alert">
         <AppIcon name="alert" />{{ error }}
       </p>
@@ -43,6 +75,10 @@ const { user } = useAuth()
 const name = ref(''),
   email = ref(''),
   password = ref(''),
+  acceptTerms = ref(false),
+  minor = ref(false),
+  guardianName = ref(''),
+  guardianEmail = ref(''),
   error = ref(''),
   busy = ref(false)
 async function submit() {
@@ -51,7 +87,16 @@ async function submit() {
   try {
     const r = await $fetch<any>('/api/auth/register', {
       method: 'POST',
-      body: { name: name.value, email: email.value, password: password.value },
+      body: {
+        name: name.value,
+        email: email.value,
+        password: password.value,
+        acceptTerms: acceptTerms.value,
+        minor: minor.value,
+        ...(minor.value
+          ? { guardianName: guardianName.value, guardianEmail: guardianEmail.value }
+          : {}),
+      },
     })
     user.value = r.data
     await navigateTo('/')

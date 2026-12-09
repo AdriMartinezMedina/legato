@@ -36,7 +36,7 @@ const ymd = (days) => new Date(Date.now() + days * 864e5).toISOString().slice(0,
 async function account(name, email) {
   const r = await api('/api/auth/register', {
     method: 'POST',
-    body: { name, email, password: PASSWORD },
+    body: { name, email, password: PASSWORD, acceptTerms: true },
   })
   if (r.status === 409 || r.status === 400)
     throw new Error(`${email} ya existe: parece que los datos de ejemplo ya se cargaron`)
