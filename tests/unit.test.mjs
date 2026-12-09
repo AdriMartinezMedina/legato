@@ -22,7 +22,7 @@ import {
   newApiKey,
 } from '../server/utils/apiauth.ts'
 import { zonedToEpoch } from '../server/utils/notify.ts'
-import { allow } from '../server/utils/throttle.ts'
+import { hitInMemory } from '../server/utils/throttle.ts'
 
 test('expandRecurrence: semanal, quincenal, mensual y límites', () => {
   assert.equal(expandRecurrence('2026-09-01T20:00:00', 'weekly', '2026-11-17T23:00:00').length, 12)
@@ -214,13 +214,15 @@ test('zonedToEpoch respeta horario de verano e invierno', () => {
   )
 })
 
-test('límite de peticiones por ventana', () => {
+test('límite de peticiones por ventana (contador en memoria)', () => {
   const t = 1_000_000
-  assert.equal(allow('k1', 2, 1000, t), true)
-  assert.equal(allow('k1', 2, 1000, t + 1), true)
-  assert.equal(allow('k1', 2, 1000, t + 2), false)
-  assert.equal(allow('k2', 2, 1000, t + 2), true)
-  assert.equal(allow('k1', 2, 1000, t + 1001), true)
+  const ok = (k, now) => hitInMemory(k, 2, 1000, now).ok
+  assert.equal(ok('k1', t), true)
+  assert.equal(ok('k1', t + 1), true)
+  assert.equal(ok('k1', t + 2), false)
+  assert.equal(hitInMemory('k1', 2, 1000, t + 2).retryAfterMs, 998)
+  assert.equal(ok('k2', t + 2), true)
+  assert.equal(ok('k1', t + 1001), true)
 })
 
 test('scrub: quita emails, IBAN, tokens y secretos antes de enviar errores fuera', async () => {

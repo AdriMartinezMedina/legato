@@ -98,7 +98,7 @@ Esfuerzo: **S** ≤ 2 días · **M** 3–7 días · **L** 2–4 semanas.
 
 ### Hito B — Infraestructura de producción (P0) · ~2 semanas
 
-**Estado (2026-12-09): B1–B4 completadas** (#30–#33, v1.2.0). B1 decidido: VPS con Docker, SQLite y Litestream hacia R2/S3; la demo sigue en Vercel con Turso. Pendientes: B5–B7.
+**Estado (2026-12-09): B1–B5 completadas.** B1–B4 en v1.2.0 (#30–#33); B5 (límites, turno de tareas y colas compartidos en la BD) en `develop`. B1 decidido: VPS con Docker, SQLite y Litestream hacia R2/S3; la demo sigue en Vercel con Turso. Pendientes: B6 y B7.
 
 | #   | Tarea                                                                                                                                                                  | Esf. |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |

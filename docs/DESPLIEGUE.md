@@ -30,8 +30,8 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
 **No es un despliegue de producción**: para datos reales usa una de las opciones siguientes, con disco persistente.
 
 Legato es una única aplicación Node (Nuxt/Nitro) con base de datos SQLite en un archivo. Requiere **Node 24** (usa `node:sqlite`). Con un archivo SQLite funciona como **una sola instancia**: no la escales horizontalmente. Para varias instancias,
-apunta `LEGATO_DB` a una BD libSQL remota (Turso); los límites de peticiones siguen viviendo en memoria de cada
-instancia.
+apunta `LEGATO_DB` a una BD libSQL remota (Turso): los límites de peticiones, el turno de las tareas programadas y las
+colas de email y push se coordinan en esa BD compartida (§6.2).
 
 ## 1. Producción: VPS con Docker, SQLite y Litestream (recomendada)
 
@@ -115,6 +115,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_CSP_REPORT_URI`                                                 | URL que recibe los informes de violación de la CSP                                                             | —                                          |
 | `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                                                               | desactivado                                |
 | `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                                                                   | desactivado                                |
+| `LEGATO_RATE_LIMIT_STORE`                                               | `db` (compartido entre instancias, §6.2) o `memory` (por proceso)                                              | `db`                                       |
 | `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                                                     | 120                                        |
 | `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                                                                      | 10                                         |
 | `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                                                              | 30                                         |
@@ -219,6 +220,21 @@ curl -si -X POST -H "x-cron-secret: $LEGATO_CRON_SECRET" https://legato.tudomini
 avisa como mucho una vez por hora y cola. Crea en Sentry una regla de alerta (email o Slack) para esos mensajes.
 
 **Disponibilidad.** Vigila `/api/health` desde fuera (UptimeRobot, Better Stack, Uptime Kuma…).
+
+### 6.2 Varias instancias
+
+Todo lo que antes vivía en la memoria del proceso se coordina ahora en la base de datos, así que varias instancias
+sobre la misma BD (la demo en Vercel con Turso, o réplicas detrás de un balanceador) se comportan como una sola:
+
+- **Límites de peticiones** (login, registro, recuperación de contraseña, API v1...): un contador por clave en la
+  tabla `rate_limits`, que se incrementa con un único `UPSERT` atómico. Los intentos se suman entre instancias.
+  `LEGATO_RATE_LIMIT_STORE=memory` vuelve al contador por proceso.
+- **Tareas programadas**: cada pasada toma un turno (`job_leases`) de 10 minutos; si otra instancia lo tiene, la
+  pasada se salta (`{ skipped: true }`). Si la instancia muere, el turno caduca solo.
+- **Colas de email y push**: cada mensaje se reclama (`status = 'sending'`) antes de enviarlo, así que nunca sale dos
+  veces. Si la instancia que lo reclamó muere, vuelve a la cola a los 10 minutos.
+
+Con SQLite en un archivo local esto no permite escalar: el archivo no se comparte entre servidores (§1).
 
 ## 7. Stripe
 
