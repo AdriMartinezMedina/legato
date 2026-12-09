@@ -1,0 +1,76 @@
+name: Restauración de la copia de producción
+
+# Cada mes (y a mano) restaura la réplica Litestream de producción en un runner temporal y la verifica con
+# scripts/verify-backup.mjs: integridad, tablas, frescura del latido (RPO) y una muestra de archivos del bucket.
+# Usa credenciales de SOLO LECTURA en los secretos; la copia restaurada se borra al terminar y nunca se sube como
+# artefacto. Si falla, GitHub avisa por email a quien tenga activadas las notificaciones de Actions.
+on:
+  schedule:
+    - cron: '0 5 1 * *'
+  workflow_dispatch:
+    inputs:
+      max_age_minutes:
+        description: Antigüedad máxima del último latido (minutos)
+        default: '60'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-restore
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Restaurar y verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LITESTREAM_REPLICA_URL: ${{ secrets.LITESTREAM_REPLICA_URL }}
+      LITESTREAM_ENDPOINT: ${{ secrets.LITESTREAM_ENDPOINT }}
+      LITESTREAM_REGION: ${{ secrets.LITESTREAM_REGION }}
+      LITESTREAM_ACCESS_KEY_ID: ${{ secrets.LITESTREAM_ACCESS_KEY_ID }}
+      LITESTREAM_SECRET_ACCESS_KEY: ${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}
+      RESTORE_DIR: /tmp/legato-restore
+    steps:
+      - name: ¿Hay réplica configurada?
+        id: cfg
+        run: |
+          if [ -z "$LITESTREAM_REPLICA_URL" ]; then
+            echo "::warning::Falta el secreto LITESTREAM_REPLICA_URL: no hay copia de producción que restaurar."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.skip != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.skip != 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        if: steps.cfg.outputs.skip != 'true'
+      - name: Restaurar la réplica (misma versión de Litestream que la imagen)
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          VERSION=$(grep -oP 'litestream/litestream:\K[0-9.]+' Dockerfile)
+          echo "Litestream $VERSION"
+          mkdir -p "$RESTORE_DIR"
+          docker run --rm \
+            -v "$PWD/deploy/litestream.yml:/etc/litestream.yml:ro" -v "$RESTORE_DIR:/restore" \
+            -e LEGATO_DB=/data/legato.db -e LITESTREAM_REPLICA_URL -e LITESTREAM_ENDPOINT -e LITESTREAM_REGION \
+            -e LITESTREAM_ACCESS_KEY_ID -e LITESTREAM_SECRET_ACCESS_KEY \
+            "litestream/litestream:$VERSION" restore -o /restore/legato.db /data/legato.db
+          ls -lh "$RESTORE_DIR"
+      - name: Verificar la copia
+        if: steps.cfg.outputs.skip != 'true'
+        env:
+          BACKUP_MAX_AGE_MINUTES: ${{ inputs.max_age_minutes || '60' }}
+          LEGATO_S3_ENDPOINT: ${{ secrets.LEGATO_S3_ENDPOINT }}
+          LEGATO_S3_BUCKET: ${{ secrets.LEGATO_S3_BUCKET }}
+          LEGATO_S3_REGION: ${{ secrets.LEGATO_S3_REGION }}
+          LEGATO_S3_ACCESS_KEY_ID: ${{ secrets.LEGATO_S3_ACCESS_KEY_ID }}
+          LEGATO_S3_SECRET_ACCESS_KEY: ${{ secrets.LEGATO_S3_SECRET_ACCESS_KEY }}
+        run: node scripts/verify-backup.mjs "$RESTORE_DIR/legato.db"
+      - name: Borrar la copia restaurada
+        if: always()
+        run: sudo rm -rf "$RESTORE_DIR"
