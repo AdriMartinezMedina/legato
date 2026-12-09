@@ -20,5 +20,6 @@ export default defineEventHandler(async (event) => {
     name,
   )
   startSession(event, id)
-  return { data: { id, email, name } }
+  if (emailVerificationRequired()) sendEmailVerification({ id, email, name })
+  return { data: { id, email, name, emailVerified: isEmailVerified(id) } }
 })

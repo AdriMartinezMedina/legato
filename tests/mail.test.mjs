@@ -94,6 +94,7 @@ async function announce() {
   const musician = await s.user('Luis')
   const g = await s.group(admin, 'Banda de Llíria')
   await g.join(musician)
+  await flush(s) // salen los emails de verificación del registro
   resend.requests.length = 0
   await s.api(`/api/groups/${g.id}/communications`, {
     method: 'POST',
@@ -246,6 +247,8 @@ test('Postmark: separa lo transaccional de los avisos en streams distintos', asy
     const u = await p.user('Luis')
     const g = await p.group(admin)
     await g.join(u)
+    await flush(p) // salen los emails de verificación del registro
+    pm.requests.length = 0
     await p.api(`/api/groups/${g.id}/communications`, {
       method: 'POST',
       cookie: admin.cookie,
@@ -284,6 +287,8 @@ test('SMTP: envía con nodemailer un mensaje multiparte con cabeceras de baja', 
     const u = await p.user('Luis')
     const g = await p.group(admin)
     await g.join(u)
+    await flush(p) // salen los emails de verificación del registro
+    smtp.messages.length = 0
     await p.api(`/api/groups/${g.id}/communications`, {
       method: 'POST',
       cookie: admin.cookie,

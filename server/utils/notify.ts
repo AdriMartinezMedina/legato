@@ -17,7 +17,7 @@ export function notifyUsers(userIds: string[], n: Note) {
     : undefined
   let pushQueued = false
   for (const userId of new Set(userIds)) {
-    const u = one('SELECT email, notify_email FROM users WHERE id = ?', userId)
+    const u = one('SELECT email, notify_email, email_verified_at FROM users WHERE id = ?', userId)
     if (!u) continue
     run(
       'INSERT INTO notifications (id, user_id, group_id, type, title, body, link) VALUES (?,?,?,?,?,?,?)',
@@ -30,7 +30,8 @@ export function notifyUsers(userIds: string[], n: Note) {
       n.link ?? null,
     )
     if (queuePush(userId, { title: n.title, body: n.body, link: n.link })) pushQueued = true
-    if (u.notify_email) {
+    // Solo a emails confirmados: evita escribir a direcciones mal tecleadas o ajenas
+    if (u.notify_email && (u.email_verified_at || !emailVerificationRequired())) {
       enqueueEmail({
         to: u.email,
         subject: n.title,

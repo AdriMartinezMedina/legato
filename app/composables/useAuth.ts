@@ -1,5 +1,10 @@
 export function useAuth() {
-  const user = useState<{ id: string; email: string; name: string } | null>('user', () => null)
+  const user = useState<{
+    id: string
+    email: string
+    name: string
+    emailVerified?: boolean
+  } | null>('user', () => null)
   const headers = useRequestHeaders(['cookie'])
 
   async function refresh() {

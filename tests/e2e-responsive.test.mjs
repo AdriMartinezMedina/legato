@@ -69,6 +69,7 @@ const publicPaths = [
   `/reset-password?token=${'a'.repeat(64)}`,
   '/pricing',
   '/unsubscribe?t=x',
+  '/verify-email?token=x',
 ]
 
 async function audit(page, path, mobile) {

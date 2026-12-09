@@ -74,6 +74,7 @@ const pages = () => ({
     `/reset-password?token=${'a'.repeat(64)}`,
     '/pricing',
     '/unsubscribe?t=x',
+    '/verify-email?token=x',
     `/s/${username}`,
   ],
   admin: [

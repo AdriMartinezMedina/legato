@@ -1,4 +1,8 @@
 export default defineNitroPlugin(() => {
+  if (process.env.NODE_ENV === 'production' && !mailTransport() && !process.env.NUXT_PUBLIC_DEMO)
+    console.warn(
+      '[mail] Sin LEGATO_MAIL_TRANSPORT: no se envían emails y la verificación de email está desactivada',
+    )
   if (process.env.LEGATO_SCHEDULER === 'off') return
   const tick = () => runJobs().catch((e) => console.error('[jobs]', e))
   setTimeout(tick, 5_000).unref()

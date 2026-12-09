@@ -8,6 +8,7 @@ const slugify = (s: string) =>
 
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
+  requireVerifiedEmail(user)
   const body = await parseBody(event, groupSchema)
   let referrer: { id: string } | undefined
   if (body.referralCode) {

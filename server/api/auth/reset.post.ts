@@ -15,12 +15,18 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'El enlace no es válido o ha caducado. Pide uno nuevo',
     })
   }
-  run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(password), userId)
+  // Quien abre el enlace del email demuestra que el email es suyo: queda verificado
+  run(
+    'UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?',
+    hashPassword(password),
+    new Date().toISOString(),
+    userId,
+  )
   run('DELETE FROM sessions WHERE user_id = ?', userId)
   startSession(event, userId)
   const u = one<{ id: string; email: string; name: string }>(
     'SELECT id, email, name FROM users WHERE id = ?',
     userId,
   )!
-  return { data: u }
+  return { data: { ...u, emailVerified: true } }
 })
