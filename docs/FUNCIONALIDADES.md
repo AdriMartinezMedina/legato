@@ -34,11 +34,11 @@ Pendiente: más endpoints v1 (asistencia, inventario, vacantes, comunicaciones),
 
 ## Producción y endurecimiento
 
-Variables de entorno: `LEGATO_DB`, `LEGATO_SECURE_COOKIES`, `LEGATO_HSTS=1`, `LEGATO_TRUST_PROXY=1` (detrás de proxy), `LEGATO_RATE_LIMIT`, `LEGATO_LOGIN_LIMIT`, `LEGATO_REGISTER_LIMIT`, `LEGATO_SCHEDULER=off`, `LEGATO_CRON_SECRET` (habilita `POST /api/jobs/run` con cabecera `x-cron-secret`), `LEGATO_BASE_URL`, `LEGATO_MAIL_WEBHOOK` (POST JSON por email) o `LEGATO_MAIL_TRANSPORT=log`, `LEGATO_MAIL_FROM`.
+Variables de entorno: `LEGATO_DB`, `LEGATO_SECURE_COOKIES`, `LEGATO_HSTS=1`, `LEGATO_TRUST_PROXY=1` (detrás de proxy), `LEGATO_RATE_LIMIT`, `LEGATO_LOGIN_LIMIT`, `LEGATO_REGISTER_LIMIT`, `LEGATO_SCHEDULER=off`, `LEGATO_CRON_SECRET` (habilita `POST /api/jobs/run` con cabecera `x-cron-secret`), `LEGATO_BASE_URL`, `LEGATO_MAIL_TRANSPORT` (`smtp`, `resend`, `postmark`, `webhook` o `log`) con sus credenciales, `LEGATO_MAIL_FROM`, `LEGATO_SECRET`.
 
 Incluye: avisos in-app y por email (outbox), recordatorios automáticos, feed iCal personal, permisos parciales de admin, partituras PDF por instrumento, gestión de concesiones OAuth, endpoints v1/MCP ampliados.
 
-Limitaciones: límites de peticiones en memoria (no compartidos entre instancias); no hay SMTP directo.
+Limitaciones: límites de peticiones en memoria (no compartidos entre instancias).
 
 Tests: `npm run build; npm test` (unitarios, API, seguridad, funcionalidades y e2e responsive con Playwright; la primera vez ejecuta `npx playwright install chromium`).
 
@@ -80,3 +80,11 @@ Limitaciones: la "IA" de colocación es una heurística; las apps nativas y el p
 Con el servidor en marcha (`npm run dev` o el build), ejecuta `npm run seed` (o `node scripts/seed.mjs https://tu-url`). Crea una banda con 14 músicos, ensayos y actuaciones, repertorio, comunicados, inventario, pagos y una sociedad musical completa (planes, 12 socios con mandato SEPA, cuotas, una remesa, junta y comunicado). Es idempotente: si ya existe, no hace nada.
 
 Acceso: `admin@legato.demo` (administradora), `luis@legato.demo`, `carmen@legato.demo`, `pablo@legato.demo`; contraseña `legato-demo`. Pensado solo para desarrollo y demos: no lo ejecutes en producción.
+
+## Email
+
+- Transportes SMTP (`nodemailer`), Resend, Postmark, webhook y log, con reintentos (5) desde la cola `email_outbox`.
+- Plantilla HTML con la marca y versión en texto plano; el remitente muestra el nombre de la agrupación.
+- Baja con un clic (`List-Unsubscribe`, RFC 8058) en avisos y comunicados, con enlace firmado y página `/unsubscribe`
+  que pide confirmación. En avisos desactiva el email del usuario; en comunicados de la sociedad, solo los de esa
+  sociedad (la junta lo ve como «Sin comunicados»).

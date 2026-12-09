@@ -27,6 +27,8 @@ export function serializeSocio(r: any) {
     id: r.id,
     fullName: r.full_name,
     email: r.email,
+    /** Se dio de baja de los comunicados con el enlace del email. Se reinicia si cambia el email. */
+    emailOptOut: !!r.email_opt_out,
     phone: r.phone,
     nif: r.nif,
     address: r.address,

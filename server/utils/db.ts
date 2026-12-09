@@ -315,9 +315,17 @@ export function useDb(): Db {
       mailing_id TEXT NOT NULL REFERENCES society_mailings(id) ON DELETE CASCADE,
       society_member_id TEXT NOT NULL REFERENCES society_members(id) ON DELETE CASCADE, PRIMARY KEY (mailing_id, society_member_id)
     );
+    CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `)
   for (const [table, col, def] of [
     ['groups', 'referral_code', 'TEXT'],
+    // Email: tipo (transactional | notification | society), botón, nombre del remitente y baja
+    ['email_outbox', 'kind', "TEXT NOT NULL DEFAULT 'transactional'"],
+    ['email_outbox', 'action_url', 'TEXT'],
+    ['email_outbox', 'action_label', 'TEXT'],
+    ['email_outbox', 'sender_name', 'TEXT'],
+    ['email_outbox', 'unsubscribe', 'TEXT'],
+    ['society_members', 'email_opt_out', 'INTEGER NOT NULL DEFAULT 0'],
     ['score_files', 'classification_source', 'TEXT'],
     ['score_files', 'classification_confidence', 'REAL'],
   ]) {

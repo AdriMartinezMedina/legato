@@ -41,5 +41,5 @@
 
 ## Dependencias
 
-Deliberadamente pocas: en producción solo `nuxt`, `vue`, `vue-router`, `zod`, `qrcode` y `libsql` (solo se carga con una BD remota). Todo lo demás (SQLite,
-criptografía, push, Stripe, SEPA XML, iCal, OAuth) se implementa con la librería estándar de Node.
+Deliberadamente pocas: en producción solo `nuxt`, `vue`, `vue-router`, `zod`, `qrcode`, `libsql` (solo se carga con una BD remota) y `nodemailer` (solo con el transporte SMTP; no tiene dependencias propias). Todo lo demás (SQLite,
+criptografía, push, Stripe, Resend y Postmark, SEPA XML, iCal, OAuth) se implementa con la librería estándar de Node.

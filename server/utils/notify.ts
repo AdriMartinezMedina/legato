@@ -6,10 +6,15 @@ interface Note {
   link?: string
 }
 
-const baseUrl = () => (process.env.LEGATO_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
+/** URL pública para enlaces en emails. Nunca se deriva de la cabecera Host (se podría falsificar). */
+export const baseUrl = () =>
+  (process.env.LEGATO_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
 /** Crea la notificación en la app y, si el usuario no lo ha desactivado, encola un email. */
 export function notifyUsers(userIds: string[], n: Note) {
+  const groupName = n.groupId
+    ? one<{ name: string }>('SELECT display_name AS name FROM groups WHERE id = ?', n.groupId)?.name
+    : undefined
   let pushQueued = false
   for (const userId of new Set(userIds)) {
     const u = one('SELECT email, notify_email FROM users WHERE id = ?', userId)
@@ -26,14 +31,15 @@ export function notifyUsers(userIds: string[], n: Note) {
     )
     if (queuePush(userId, { title: n.title, body: n.body, link: n.link })) pushQueued = true
     if (u.notify_email) {
-      const text = [n.body, n.link ? `${baseUrl()}${n.link}` : ''].filter(Boolean).join('\n\n')
-      run(
-        'INSERT INTO email_outbox (id, to_email, subject, body) VALUES (?,?,?,?)',
-        uid(),
-        u.email,
-        `[Legato] ${n.title}`,
-        text,
-      )
+      enqueueEmail({
+        to: u.email,
+        subject: n.title,
+        text: n.body || n.title,
+        kind: 'notification',
+        action: n.link ? { label: 'Abrir en Legato', url: `${baseUrl()}${n.link}` } : undefined,
+        senderName: groupName,
+        unsubscribe: `user:${userId}`,
+      })
     }
   }
   if (pushQueued) setTimeout(() => flushPush().catch((e) => console.error('[push]', e)), 0)
@@ -109,47 +115,6 @@ export function runReminders(now = Date.now()) {
         link,
       })
       sent += ids.length
-    }
-  }
-  return sent
-}
-
-/** Envía el email pendiente por webhook (LEGATO_MAIL_WEBHOOK) o lo vuelca al log (LEGATO_MAIL_TRANSPORT=log). */
-export async function flushOutbox(limit = 50) {
-  const webhook = process.env.LEGATO_MAIL_WEBHOOK
-  const logOnly = process.env.LEGATO_MAIL_TRANSPORT === 'log'
-  if (!webhook && !logOnly) return 0
-  let sent = 0
-  for (const m of all(
-    `SELECT * FROM email_outbox WHERE status = 'pending' AND attempts < 5 ORDER BY created_at LIMIT ?`,
-    limit,
-  )) {
-    try {
-      if (webhook) {
-        const res = await fetch(webhook, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            from: process.env.LEGATO_MAIL_FROM || 'Legato <no-reply@legato.local>',
-            to: m.to_email,
-            subject: m.subject,
-            text: m.body,
-          }),
-          signal: AbortSignal.timeout(10_000),
-        })
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      } else console.log(`[mail] ${m.to_email}: ${m.subject}`)
-      run(
-        `UPDATE email_outbox SET status = 'sent', sent_at = datetime('now'), attempts = attempts + 1 WHERE id = ?`,
-        m.id,
-      )
-      sent++
-    } catch (e: any) {
-      run(
-        'UPDATE email_outbox SET attempts = attempts + 1, error = ? WHERE id = ?',
-        String(e.message).slice(0, 200),
-        m.id,
-      )
     }
   }
   return sent

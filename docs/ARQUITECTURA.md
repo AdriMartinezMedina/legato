@@ -9,7 +9,7 @@ Asistente IA (MCP + OAuth 2.1) ───┼──► Nitro (server/) ──► S
 Integraciones (API v1 + API key) ─┘        │
                                            ├──► Stripe (checkout, webhooks)
                                            ├──► Web Push / FCM
-                                           └──► Webhook de email (cola email_outbox)
+                                           └──► Email: SMTP, Resend, Postmark o webhook (cola email_outbox)
 ```
 
 ## Estructura de carpetas
