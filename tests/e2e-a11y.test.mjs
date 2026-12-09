@@ -67,7 +67,14 @@ after(async () => {
 })
 
 const pages = () => ({
-  anon: ['/login', '/register', '/pricing', `/s/${username}`],
+  anon: [
+    '/login',
+    '/register',
+    '/forgot-password',
+    `/reset-password?token=${'a'.repeat(64)}`,
+    '/pricing',
+    `/s/${username}`,
+  ],
   admin: [
     '/',
     '/welcome',

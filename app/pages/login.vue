@@ -15,7 +15,12 @@
         <input id="login-email" v-model="email" type="email" required autocomplete="email" />
       </div>
       <div class="field">
-        <label for="login-password">Contraseña</label>
+        <div class="row between">
+          <label for="login-password">Contraseña</label>
+          <NuxtLink :to="{ path: '/forgot-password', query: email ? { email } : {} }" class="hint">
+            ¿La has olvidado?
+          </NuxtLink>
+        </div>
         <input
           id="login-password"
           v-model="password"

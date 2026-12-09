@@ -9,6 +9,13 @@ export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 })
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+})
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/),
+  password: registerSchema.shape.password,
+})
 
 export const groupSchema = z.object({
   displayName: z.string().trim().min(2).max(100),
