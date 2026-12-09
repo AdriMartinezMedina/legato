@@ -86,6 +86,8 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_SMTP_URL` / `LEGATO_RESEND_KEY` / `LEGATO_POSTMARK_TOKEN`       | Credenciales del transporte elegido                                                     | —                                          |
 | `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text,html,headers`)                    | —                                          |
 | `LEGATO_SECRET`                                                         | Firma de los enlaces de baja                                                            | se genera y guarda en la BD                |
+| `LEGATO_ENCRYPTION_KEY`                                                 | Clave AES-256 de los datos bancarios (ver §8)                                           | se genera y guarda en la BD                |
+| `LEGATO_ENCRYPTION_KEYS_OLD`                                            | Claves anteriores, separadas por comas, solo para descifrar tras una rotación           | —                                          |
 | `LEGATO_MAIL_FROM`                                                      | Remitente                                                                               | `Legato <no-reply@legato.local>`           |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                                             | sin facturación                            |
 | `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)                                  | heurística                                 |
@@ -145,7 +147,26 @@ La base es un solo archivo en modo WAL. Haz copias consistentes, no copies el ar
 sqlite3 /var/lib/legato/legato.db ".backup '/backups/legato-$(date +%F).db'"
 ```
 
-Con Docker: `docker compose exec legato node -e "const {DatabaseSync}=require('node:sqlite');new DatabaseSync('/data/legato.db').exec(\"VACUUM INTO '/data/backup.db'\")"` y copia `backup.db` fuera. Programa la copia a diario y **prueba la restauración**. Los IBAN de los socios están en esa base: cifra y protege las copias.
+Con Docker: `docker compose exec legato node -e "const {DatabaseSync}=require('node:sqlite');new DatabaseSync('/data/legato.db').exec(\"VACUUM INTO '/data/backup.db'\")"` y copia `backup.db` fuera. Programa la copia a diario y **prueba la restauración**.
+
+### Datos bancarios cifrados
+
+Los IBAN de los mandatos, el IBAN del acreedor y el XML de las remesas SEPA se guardan cifrados con **AES-256-GCM**
+(`enc:v1:<idClave>:…`). La clave va en `LEGATO_ENCRYPTION_KEY` (32 bytes):
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+- **Guarda la clave en un gestor de secretos y fuera de las copias de la BD.** Una copia sin la clave no deja leer
+  los IBAN, y sin la clave no hay forma de recuperarlos.
+- Sin la variable, Legato genera una clave y la guarda en la BD: vale para desarrollo y para la demo, pero no protege
+  ante una copia de la base (en producción se avisa en el log). Al definir la variable, los datos se vuelven a cifrar con
+  ella al arrancar y la clave guardada en la BD se borra.
+- **Rotar la clave**: pon la nueva en `LEGATO_ENCRYPTION_KEY` y la anterior en `LEGATO_ENCRYPTION_KEYS_OLD`, y
+  reinicia. Al arrancar (y en cada pasada de las tareas programadas) se recifra todo con la nueva. Después puedes quitar
+  la antigua.
+- Los datos que estuvieran en claro de versiones anteriores se cifran solos al arrancar.
 
 ## 9. Primer arranque
 
@@ -167,6 +188,7 @@ Con Docker: `docker compose exec legato node -e "const {DatabaseSync}=require('n
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
 - [ ] Transporte de email configurado y probado, con SPF, DKIM y DMARC en el dominio del remitente
 - [ ] `LEGATO_SECRET` largo y aleatorio
+- [ ] `LEGATO_ENCRYPTION_KEY` definida y guardada en un gestor de secretos, fuera de las copias de la BD
 - [ ] Stripe en modo live con webhook verificado (si cobras)
 - [ ] Una sola instancia en ejecución
 - [ ] `npm run build && npm test` en verde antes de cada despliegue

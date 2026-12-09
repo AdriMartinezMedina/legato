@@ -123,6 +123,7 @@ export function runReminders(now = Date.now()) {
 
 export async function runJobs() {
   purgeExpired()
+  encryptAtRest()
   const reminders = runReminders()
   const emails = await flushOutbox()
   const pushes = await flushPush()

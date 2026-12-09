@@ -19,7 +19,9 @@ export default defineEventHandler(async (event) => {
   const cur = one('SELECT * FROM society_settings WHERE group_id = ?', m.group_id)!
   const next = {
     creditor_name: b.creditorName ?? cur.creditor_name,
-    creditor_iban: b.creditorIban ? normalizeIban(b.creditorIban) : cur.creditor_iban,
+    creditor_iban: b.creditorIban
+      ? encryptField(normalizeIban(b.creditorIban), 'society_settings.creditor_iban')
+      : cur.creditor_iban,
     creditor_id: b.creditorId ?? cur.creditor_id,
     public_signup: b.publicSignup === undefined ? cur.public_signup : Number(b.publicSignup),
     welcome: b.welcome ?? cur.welcome,

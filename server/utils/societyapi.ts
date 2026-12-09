@@ -49,7 +49,7 @@ export function serializeSocio(r: any) {
     mandate: mandate
       ? {
           reference: mandate.reference,
-          iban: maskIban(mandate.iban),
+          iban: maskIban(decryptField(mandate.iban, 'sepa_mandates.iban')),
           sequence: mandate.sequence,
           signedAt: mandate.signed_at,
         }
@@ -200,7 +200,7 @@ export function createMandate(
     groupId,
     sid,
     ref,
-    clean,
+    encryptField(clean, 'sepa_mandates.iban'),
     holder,
     signedAt,
   )

@@ -4,7 +4,7 @@ export default defineEventHandler((event) => {
   return {
     data: {
       creditorName: s?.creditor_name ?? null,
-      creditorIban: s?.creditor_iban ?? null,
+      creditorIban: decryptField(s?.creditor_iban, 'society_settings.creditor_iban'),
       creditorId: s?.creditor_id ?? null,
       publicSignup: !!s?.public_signup,
       welcome: s?.welcome ?? null,
