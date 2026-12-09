@@ -211,7 +211,7 @@ Cierra los huecos entre lo construido y la especificación.
 
 _Las limitaciones actuales están documentadas en DEPLOY.md: una sola instancia, rate limit en memoria y SQLite en un archivo._
 
-- [ ] **Backups continuos** con Litestream (SQLite → S3) y restauración probada en CI.
+- [x] **Backups continuos** con Litestream (SQLite → S3/R2) en la imagen de producción; la CI restaura la réplica en cada PR. Pendiente: restaurar mensualmente la réplica real de producción.
 - [ ] Ficheros (partituras, documentos, audio) en **almacenamiento de objetos** (S3, R2 o MinIO) con URLs firmadas; ahora mismo están en la base de datos o en disco.
 - [ ] Capa de datos que permita **migrar a PostgreSQL** cuando haga falta (más de 500 agrupaciones o varias instancias): migraciones versionadas y consultas aisladas por `group_id`.
 - [ ] Rate limit y cola de trabajos compartidos (Redis, o una tabla en Postgres) para poder escalar horizontalmente.
@@ -261,7 +261,7 @@ Para el **lanzamiento público** bastan F8, F9, F10 y la parte 11.1–11.2 de F1
 ## 6. Decisiones abiertas
 
 1. **Librería de UI**: Nuxt UI + Tailwind (más rápido) o componentes propios (más ligero). Se recomienda Nuxt UI.
-2. **Base de datos**: seguir con SQLite + Litestream hasta tener tracción, o migrar ya a Postgres. Se recomienda seguir con SQLite y dejar la capa preparada para migrar.
+2. **Base de datos**: ~~seguir con SQLite + Litestream o migrar ya a Postgres~~. **Decidido (dic. 2026):** producción en un VPS con Docker, SQLite y Litestream hacia R2/S3; la demo sigue en Vercel con Turso. La capa se mantiene preparada para migrar.
 3. **Marca**: nombre, dominio y registro de "Legato". Es un nombre muy genérico, así que conviene comprobar que esté disponible. Hay que evitar cualquier parecido visual o textual con Glissandoo.
 4. **Analítica**: Plausible o Umami (sin cookies) frente a otra con banner.
 5. **App nativa**: publicar ya con Capacitor o esperar a que la PWA cubra los casos (push en iOS 16.4+).

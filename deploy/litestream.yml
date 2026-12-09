@@ -1,0 +1,22 @@
+# Réplica continua de la base SQLite con Litestream (https://litestream.io).
+# La imagen de producción la usa solo si LITESTREAM_REPLICA_URL está definida (ver deploy/docker-entrypoint.sh).
+# Las variables se expanden al arrancar; las vacías quedan sin efecto.
+#
+#   LITESTREAM_REPLICA_URL         s3://bucket/legato (Cloudflare R2, AWS S3, Backblaze B2, MinIO...) o file:///ruta
+#   LITESTREAM_ENDPOINT            Endpoint S3 compatible, p. ej. https://<cuenta>.r2.cloudflarestorage.com
+#   LITESTREAM_REGION              Región del bucket (en R2: auto)
+#   LITESTREAM_ACCESS_KEY_ID       Credenciales del bucket (Litestream las lee del entorno)
+#   LITESTREAM_SECRET_ACCESS_KEY
+
+# Una instantánea completa al día y siete días de historial: se puede restaurar a cualquier momento de la última semana.
+snapshot:
+  interval: 24h
+  retention: 168h
+
+dbs:
+  - path: ${LEGATO_DB}
+    replica:
+      url: ${LITESTREAM_REPLICA_URL}
+      endpoint: ${LITESTREAM_ENDPOINT}
+      region: ${LITESTREAM_REGION}
+      sync-interval: 1s
