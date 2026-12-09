@@ -77,6 +77,7 @@ const AUTH_PAGES = [
   '/reset-password',
   '/unsubscribe',
   '/verify-email',
+  '/confirm-email',
 ]
 const layout = computed(() => {
   if (AUTH_PAGES.includes(route.path)) return 'auth'

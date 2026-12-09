@@ -2,6 +2,8 @@
   <div class="page">
     <PageHeader title="Cuenta" :subtitle="user ? `${user.name} · ${user.email}` : undefined" />
 
+    <AccountSecurity />
+
     <section class="settings">
       <div class="settings__intro">
         <h2>Avisos</h2>
@@ -316,25 +318,3 @@ async function newIcal() {
   await refreshPrefs()
 }
 </script>
-
-<style scoped>
-.settings {
-  display: grid;
-  gap: var(--space-3) var(--space-8);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
-}
-.settings__intro {
-  display: grid;
-  gap: var(--space-1);
-  align-content: start;
-}
-.settings__intro h2 {
-  font-size: 18px;
-}
-@media (min-width: 900px) {
-  .settings {
-    grid-template-columns: 280px minmax(0, 1fr);
-  }
-}
-</style>
