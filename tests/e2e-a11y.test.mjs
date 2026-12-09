@@ -75,6 +75,7 @@ const pages = () => ({
     '/pricing',
     '/unsubscribe?t=x',
     '/verify-email?token=x',
+    '/confirm-email?token=x',
     `/s/${username}`,
   ],
   admin: [

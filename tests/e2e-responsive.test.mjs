@@ -70,6 +70,7 @@ const publicPaths = [
   '/pricing',
   '/unsubscribe?t=x',
   '/verify-email?token=x',
+  '/confirm-email?token=x',
 ]
 
 async function audit(page, path, mobile) {

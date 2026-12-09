@@ -21,10 +21,12 @@ export function startSession(event: H3Event, userId: string) {
   const token = randomBytes(32).toString('hex')
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5)
   run(
-    'INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)',
+    'INSERT INTO sessions (token, user_id, expires_at, created_at, user_agent) VALUES (?, ?, ?, ?, ?)',
     token,
     userId,
     expires.toISOString(),
+    new Date().toISOString(),
+    (getHeader(event, 'user-agent') ?? '').slice(0, 300) || null,
   )
   const secure =
     (process.env.LEGATO_SECURE_COOKIES ?? (process.env.NODE_ENV === 'production' ? '1' : '0')) ===
@@ -172,6 +174,114 @@ export function getUser(event: H3Event): AuthUser | null {
   )
   if (!row || row.expires_at < new Date().toISOString()) return null
   return { id: row.id, email: row.email, name: row.name }
+}
+
+/**
+ * Usuario con sesión de navegador (cookie). Las acciones sensibles de la cuenta no se permiten con
+ * una API key ni con un token OAuth.
+ */
+export function requireSession(event: H3Event): { user: AuthUser; token: string } {
+  if ((event.context as any).apiUser)
+    throw createError({ statusCode: 403, statusMessage: 'Solo desde la app, con tu sesión' })
+  const user = requireUser(event)
+  return { user, token: getCookie(event, COOKIE)! }
+}
+
+/** Identificador público de una sesión: nunca se expone el token de la cookie. */
+export const sessionId = (token: string) => sha256(token).slice(0, 16)
+
+/** En la demo pública, las cuentas de ejemplo no se pueden modificar (las comparten todos). */
+export function forbidDemoAccount(user: AuthUser) {
+  if (process.env.NUXT_PUBLIC_DEMO && user.email.endsWith('@legato.demo'))
+    throw createError({
+      statusCode: 403,
+      statusMessage:
+        'En la demo no se pueden cambiar los datos de acceso de las cuentas de ejemplo',
+    })
+}
+
+/** Comprueba la contraseña actual, con un límite de intentos por usuario. */
+export function requireCurrentPassword(user: AuthUser, password: string) {
+  if (!allow(`current-password:${user.id}`, 5, 15 * 60_000))
+    throw createError({
+      statusCode: 429,
+      statusMessage: 'Demasiados intentos. Espera unos minutos',
+    })
+  const row = one<{ password_hash: string }>(
+    'SELECT password_hash FROM users WHERE id = ?',
+    user.id,
+  )
+  if (!row || !verifyPassword(password, row.password_hash))
+    throw createError({ statusCode: 400, statusMessage: 'La contraseña actual no es correcta' })
+  return row.password_hash
+}
+
+// ---------- Cambio de email ----------
+
+const CHANGE_EMAIL_TTL_MS = 864e5
+
+/**
+ * Firma ligada al email actual y al hash de la contraseña: el enlace deja de valer si el email ya
+ * cambió o si el dueño cambia la contraseña al recibir el aviso.
+ */
+const changeEmailSig = (
+  userId: string,
+  oldEmail: string,
+  pwHash: string,
+  next: string,
+  exp: number,
+) =>
+  createHmac('sha256', appSecret())
+    .update(`change-email:${userId}:${oldEmail}:${pwHash}:${next}:${exp}`)
+    .digest('base64url')
+
+export function emailChangeToken(
+  user: { id: string; email: string },
+  pwHash: string,
+  next: string,
+  now = Date.now(),
+) {
+  const exp = now + CHANGE_EMAIL_TTL_MS
+  const enc = Buffer.from(next).toString('base64url')
+  return `${user.id}.${exp}.${enc}.${changeEmailSig(user.id, user.email, pwHash, next, exp)}`
+}
+
+/** Devuelve el usuario y el email nuevo si el token es válido; no cambia nada. */
+export function readEmailChangeToken(token: string) {
+  const [userId, expStr, enc, sig] = token.split('.')
+  const exp = Number(expStr)
+  if (!userId || !enc || !sig || !Number.isFinite(exp) || exp < Date.now()) return null
+  const next = Buffer.from(enc, 'base64url').toString()
+  const u = one<{ id: string; email: string; name: string; password_hash: string }>(
+    'SELECT id, email, name, password_hash FROM users WHERE id = ?',
+    userId,
+  )
+  if (!u) return null
+  const a = Buffer.from(sig)
+  const b = Buffer.from(changeEmailSig(u.id, u.email, u.password_hash, next, exp))
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  return { user: u, next }
+}
+
+/** Aplica el cambio de email (ya verificado) y avisa a la dirección anterior. */
+export function applyEmailChange(user: { id: string; email: string; name: string }, next: string) {
+  if (one('SELECT 1 FROM users WHERE email = ? AND id <> ?', next, user.id))
+    throw createError({ statusCode: 409, statusMessage: 'Ese email ya tiene una cuenta en Legato' })
+  run(
+    'UPDATE users SET email = ?, email_verified_at = ? WHERE id = ?',
+    next,
+    new Date().toISOString(),
+    user.id,
+  )
+  enqueueEmail({
+    to: user.email,
+    subject: 'Tu email de Legato ha cambiado',
+    text: [
+      `Hola, ${user.name}:`,
+      `El email de tu cuenta de Legato es ahora ${next}. Este será el último mensaje que recibas en esta dirección.`,
+      'Si no has sido tú, contacta con el soporte de Legato cuanto antes para recuperar la cuenta.',
+    ].join('\n\n'),
+  })
 }
 
 export function requireUser(event: H3Event): AuthUser {

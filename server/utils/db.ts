@@ -325,6 +325,9 @@ export function useDb(): Db {
   for (const [table, col, def] of [
     ['groups', 'referral_code', 'TEXT'],
     // Email: tipo (transactional | notification | society), botón, nombre del remitente y baja
+    // Sesiones: cuándo se abrieron y desde qué navegador, para listarlas en Mi cuenta
+    ['sessions', 'created_at', 'TEXT'],
+    ['sessions', 'user_agent', 'TEXT'],
     ['email_outbox', 'kind', "TEXT NOT NULL DEFAULT 'transactional'"],
     ['email_outbox', 'action_url', 'TEXT'],
     ['email_outbox', 'action_label', 'TEXT'],
