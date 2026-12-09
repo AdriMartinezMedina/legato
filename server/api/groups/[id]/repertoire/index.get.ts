@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<Piece[]> => {
   const m = requireMember(event)
   return {
     data: all(

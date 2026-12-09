@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<PublicSociety> => {
   const g = one(
     'SELECT g.id, g.display_name, g.locality, s.welcome, s.public_signup FROM groups g LEFT JOIN society_settings s ON s.group_id = g.id WHERE g.username = ?',
     getRouterParam(event, 'username')!,

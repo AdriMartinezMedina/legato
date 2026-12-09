@@ -36,15 +36,19 @@
             class="poll__opt"
             :aria-pressed="c.myVote === i"
             :disabled="c.closed"
-            @click="vote(c, i)"
+            @click="vote(c, Number(i))"
           >
-            <span class="poll__bar" :style="{ width: share(c, i) + '%' }" aria-hidden="true" />
+            <span
+              class="poll__bar"
+              :style="{ width: share(c, Number(i)) + '%' }"
+              aria-hidden="true"
+            />
             <span class="poll__check" aria-hidden="true"
               ><AppIcon v-if="c.myVote === i" name="check" :size="14" :stroke="2.5"
             /></span>
             <span class="grow poll__text">{{ o }}</span>
             <span class="poll__count"
-              >{{ c.counts[i] }} {{ c.counts[i] === 1 ? 'voto' : 'votos' }}</span
+              >{{ c.counts?.[i] ?? 0 }} {{ c.counts?.[i] === 1 ? 'voto' : 'votos' }}</span
             >
           </button>
           <p class="muted">{{ votes(c) }} {{ votes(c) === 1 ? 'voto' : 'votos' }} en total</p>
@@ -116,23 +120,32 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const { toast } = useUi()
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/communications`, { headers })
-const items = computed(() => data.value?.data as any[])
+const { data, refresh } = await useFetch<Api<Communication[]>>(`/api/groups/${id}/communications`, {
+  headers,
+})
+const items = computed(() => data.value?.data ?? [])
 const show = ref(false),
   error = ref('')
 const form = reactive({ format: 'post', title: '', body: '', anonymous: false })
 const optionsText = ref('')
-const votes = (c: any) => (c.counts as number[]).reduce((a, b) => a + b, 0)
-const share = (c: any, i: number) => (votes(c) ? (c.counts[i] / votes(c)) * 100 : 0)
+const votes = (c: Communication) => (c.counts ?? []).reduce((a, b) => a + b, 0)
+const share = (c: Communication, i: number) =>
+  votes(c) ? ((c.counts?.[i] ?? 0) / votes(c)) * 100 : 0
 
 async function create() {
   error.value = ''
-  const body: any = {
+  const body: {
+    format: string
+    title: string
+    body?: string
+    anonymous: boolean
+    options?: string[]
+  } = {
     format: form.format,
     title: form.title,
     body: form.body || undefined,
@@ -152,7 +165,7 @@ async function create() {
     error.value = errorMessage(e)
   }
 }
-async function vote(c: any, optionIdx: number) {
+async function vote(c: Communication, optionIdx: number) {
   try {
     await $fetch(`/api/groups/${id}/communications/${c.id}/vote`, {
       method: 'PUT',

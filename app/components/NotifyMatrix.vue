@@ -21,7 +21,7 @@
             <td v-for="ch in CHANNELS" :key="ch.key" class="c">
               <input
                 type="checkbox"
-                :checked="prefs.channels[cat.key][ch.key] && !off(ch.key)"
+                :checked="prefs.channels[cat.key]?.[ch.key] && !off(ch.key)"
                 :disabled="busy || off(ch.key)"
                 :aria-label="`${cat.label}: ${ch.label}`"
                 :data-testid="`notify-${cat.key}-${ch.key}`"
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ prefs: any }>()
+const props = defineProps<{ prefs: AccountPreferences }>()
 const emit = defineEmits<{ changed: [] }>()
 const CHANNELS = [
   { key: 'app', label: 'App' },

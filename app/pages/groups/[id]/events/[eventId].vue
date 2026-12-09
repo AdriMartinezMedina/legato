@@ -273,14 +273,16 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ group: any }>()
+const props = defineProps<{ group: GroupDetail }>()
 const route = useRoute()
 const id = route.params.id as string
 const eventId = route.params.eventId as string
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const { ask } = useUi()
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/events/${eventId}`, { headers })
+const { data, refresh } = await useFetch<Api<EventDetail>>(`/api/groups/${id}/events/${eventId}`, {
+  headers,
+})
 const ev = computed(() => data.value?.data)
 const hasAnswers = computed(() => isAdmin.value && !!ev.value?.questions.length)
 const tabs = computed(() => [
@@ -289,15 +291,13 @@ const tabs = computed(() => [
   ...(isAdmin.value ? [{ key: 'stage', label: 'Plano' }] : []),
 ])
 const tab = ref('call')
-const count = (f: string) => ev.value?.players.filter((p: any) => p.forecast === f).length ?? 0
+const count = (f: string) => ev.value?.players.filter((p) => p.forecast === f).length ?? 0
 
 const token = ref(''),
   msg = ref(''),
   msgErr = ref(false),
   qr = ref('')
-const myPlayer = computed(() =>
-  ev.value?.players.find((p: any) => p.id === props.group?.membership?.id),
-)
+const myPlayer = computed(() => ev.value?.players.find((p) => p.id === props.group?.membership?.id))
 const choice = ref<'confirmed' | 'declined' | ''>('')
 const reason = ref(''),
   rsvpMsg = ref(''),
@@ -307,7 +307,7 @@ const free = reactive<Record<string, string>>({}),
   notes = reactive<Record<string, string>>({})
 const blockQuestions = computed(() =>
   (ev.value?.questions ?? []).filter(
-    (q: any) => q.block === (choice.value === 'confirmed' ? 'confirm' : 'decline'),
+    (q) => q.block === (choice.value === 'confirmed' ? 'confirm' : 'decline'),
   ),
 )
 watchEffect(() => {
@@ -321,7 +321,7 @@ watchEffect(() => {
     free[a.questionId] = a.answers[0] ?? ''
   }
 })
-function pick(q: any, o: string) {
+function pick(q: EventQuestion, o: string) {
   const cur = ans[q.id]?.answers ?? []
   ans[q.id] = {
     answers: q.multiselect ? (cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o]) : [o],
@@ -330,12 +330,12 @@ function pick(q: any, o: string) {
 async function sendRsvp() {
   rsvpMsg.value = ''
   const answers = blockQuestions.value
-    .map((q: any) => ({
+    .map((q) => ({
       questionId: q.id,
       answers: q.options.length ? (ans[q.id]?.answers ?? []) : free[q.id] ? [free[q.id]] : [],
       note: notes[q.id] || undefined,
     }))
-    .filter((a: any) => a.answers.length || a.note)
+    .filter((a) => a.answers.length || a.note)
   try {
     await $fetch(`/api/groups/${id}/events/${eventId}/rsvp`, {
       method: 'PUT',
@@ -353,10 +353,12 @@ async function sendRsvp() {
     rsvpMsg.value = errorMessage(e)
   }
 }
-const answerText = (p: any, q: any) =>
-  (p.answers ?? []).find((a: any) => a.questionId === q.id)?.answers.join(', ') || '—'
+const answerText = (p: EventPlayer, q: EventQuestion) =>
+  (p.answers ?? []).find((a) => a.questionId === q.id)?.answers.join(', ') || '—'
 
-async function checkin(body: any) {
+async function checkin(
+  body: { via: 'QR'; token: string } | { via: 'GeoLoc'; lat: number; lng: number },
+) {
   try {
     await $fetch(`/api/groups/${id}/events/${eventId}/checkin`, { method: 'POST', body })
     msgErr.value = false
@@ -378,12 +380,14 @@ function geoCheckin() {
   )
 }
 async function loadQr() {
-  const r = await $fetch<any>(`/api/groups/${id}/events/${eventId}/qr`)
+  const r = await $fetch<Api<{ dataUrl: string; token: string }>>(
+    `/api/groups/${id}/events/${eventId}/qr`,
+  )
   qr.value = r.data.dataUrl
   token.value = r.data.token
 }
 
-async function mark(p: any, attended: boolean) {
+async function mark(p: EventPlayer, attended: boolean) {
   await $fetch(`/api/groups/${id}/events/${eventId}/attendance`, {
     method: 'PUT',
     body: { membershipId: p.id, attended: p.attended === attended ? null : attended },

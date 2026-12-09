@@ -1,6 +1,6 @@
 // Agrupación abierta (la fija /groups/[id]) para que la navegación global muestre sus secciones.
 export function useCurrentGroup() {
-  return useState<any | null>('current-group', () => null)
+  return useState<GroupDetail | null>('current-group', () => null)
 }
 
 export interface GroupSection {
@@ -11,7 +11,7 @@ export interface GroupSection {
 }
 
 // Secciones de una agrupación según el rol y los permisos de quien la ve (mismas reglas que antes)
-export function groupSections(group: any): GroupSection[] {
+export function groupSections(group: GroupDetail | null): GroupSection[] {
   if (!group) return []
   const m = group.membership
   const isAdmin = m?.role === 'admin'

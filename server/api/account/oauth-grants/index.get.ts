@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<OAuthGrant[]> => {
   const u = requireUser(event)
   const rows = all(
     `

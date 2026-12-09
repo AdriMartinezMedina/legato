@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<GroupListItem[]> => {
   const user = requireUser(event)
   const rows = all(
     `

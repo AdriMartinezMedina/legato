@@ -67,16 +67,17 @@ async function submit() {
   }
   busy.value = true
   try {
-    const r = await $fetch<any>('/api/auth/reset', {
+    const r = await $fetch<Api<SessionUser>>('/api/auth/reset', {
       method: 'POST',
       body: { token: token.value, password: password.value },
     })
     user.value = r.data
     useUi().toast('Contraseña cambiada')
     await navigateTo('/')
-  } catch (e: any) {
+  } catch (e) {
     error.value = errorMessage(e)
-    expired.value = e?.statusCode === 400 || e?.response?.status === 400
+    const err = e as { statusCode?: number; response?: { status?: number } }
+    expired.value = err?.statusCode === 400 || err?.response?.status === 400
   } finally {
     busy.value = false
   }

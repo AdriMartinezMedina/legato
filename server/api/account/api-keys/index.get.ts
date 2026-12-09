@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<ApiKeyInfo[]> => {
   const user = requireUser(event)
   return {
     data: all(

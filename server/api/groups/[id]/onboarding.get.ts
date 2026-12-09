@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<OnboardingInfo> => {
   const m = requireMember(event)
   if (m.role !== 'admin')
     throw createError({ statusCode: 403, statusMessage: 'Solo administradores' })

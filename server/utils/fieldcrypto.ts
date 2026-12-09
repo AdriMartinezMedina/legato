@@ -124,12 +124,14 @@ export function encryptAtRest() {
     )
     for (const r of rows) {
       const next = encryptField(decryptField(r.v, name), name)
-      changed += run(
-        `UPDATE ${f.table} SET ${f.column} = ? WHERE ${f.pk} = ? AND ${f.column} = ?`,
-        next,
-        r.pk,
-        r.v,
-      ).changes
+      changed += Number(
+        run(
+          `UPDATE ${f.table} SET ${f.column} = ? WHERE ${f.pk} = ? AND ${f.column} = ?`,
+          next,
+          r.pk,
+          r.v,
+        ).changes,
+      )
     }
   }
   // Con la clave ya en una variable de entorno y todo migrado, la BD deja de guardar la suya.

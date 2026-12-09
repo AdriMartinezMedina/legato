@@ -112,22 +112,26 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const isDesktop = useIsDesktop()
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/payments`, { headers })
-const payments = computed(() => data.value?.data as any[])
-const summary = ref<any>(null)
-const members = ref<any[]>([])
+const { data, refresh } = await useFetch<Api<Payment[]>>(`/api/groups/${id}/payments`, { headers })
+const payments = computed(() => data.value?.data)
+const summary = ref<PaymentSummary | null>(null)
+const members = ref<GroupMember[]>([])
 // Si el admin no tiene el permiso Payments, el resumen devuelve 403 y simplemente no se muestra
 const canManage = ref(false)
 async function loadAdmin() {
   if (!isAdmin.value) return
   try {
-    summary.value = (await $fetch<any>(`/api/groups/${id}/payments/summary`, { headers })).data
-    members.value = (await $fetch<any>(`/api/groups/${id}/members`, { headers })).data
+    summary.value = (
+      await $fetch<Api<PaymentSummary>>(`/api/groups/${id}/payments/summary`, { headers })
+    ).data
+    members.value = (
+      await $fetch<Api<GroupMember[]>>(`/api/groups/${id}/members`, { headers })
+    ).data
     canManage.value = true
   } catch {
     canManage.value = false
@@ -152,7 +156,7 @@ async function create() {
     error.value = errorMessage(e)
   }
 }
-async function setStatus(p: any, status: string) {
+async function setStatus(p: Payment, status: string) {
   await $fetch(`/api/groups/${id}/payments/${p.id}`, { method: 'PATCH', body: { status } })
   await Promise.all([refresh(), loadAdmin()])
 }

@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<Season[]> => {
   const m = requireMember(event)
   return {
     data: all(

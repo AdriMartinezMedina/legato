@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
   const client = clientId
     ? one('SELECT id, redirect_uris FROM oauth_clients WHERE id = ?', clientId)
     : null
-  if (!client) return oauthError(event, 401, 'invalid_client', 'client_id desconocido')
+  if (!client || !clientId) return oauthError(event, 401, 'invalid_client', 'client_id desconocido')
 
   if (b.grant_type === 'authorization_code') {
     const row = b.code

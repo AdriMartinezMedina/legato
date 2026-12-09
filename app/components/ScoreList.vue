@@ -55,10 +55,15 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ groupId: string; piece: any; isAdmin: boolean; instruments: any[] }>()
+const props = defineProps<{
+  groupId: string
+  piece: Piece
+  isAdmin: boolean
+  instruments: Instrument[]
+}>()
 const { ask } = useUi()
 const uid = useId()
-const scores = ref<any[]>([]),
+const scores = ref<ScoreFile[]>([]),
   loading = ref(true),
   busy = ref(false),
   info = ref(''),
@@ -68,7 +73,7 @@ const fileInput = ref<HTMLInputElement>()
 const base = computed(() => `/api/groups/${props.groupId}/repertoire/${props.piece.id}/scores`)
 
 async function load() {
-  scores.value = (await $fetch<any>(base.value)).data
+  scores.value = (await $fetch<Api<ScoreFile[]>>(base.value)).data
   loading.value = false
 }
 watch(
@@ -90,7 +95,7 @@ async function upload() {
   else form.append('autoClassify', 'true')
   busy.value = true
   try {
-    const r = await $fetch<any>(base.value, { method: 'POST', body: form })
+    const r = await $fetch<Api<ScoreUpload>>(base.value, { method: 'POST', body: form })
     info.value = r.data.classification
       ? r.data.instrumentId
         ? `Clasificada como ${instrumentLabel(r.data.instrumentId).toLowerCase()} (${Math.round(r.data.classification.confidence * 100)} %).`
@@ -104,7 +109,7 @@ async function upload() {
     busy.value = false
   }
 }
-async function removeScore(s: any) {
+async function removeScore(s: ScoreFile) {
   const ok = await ask({
     title: `¿Borrar «${s.filename}»?`,
     message: 'Los músicos dejarán de verla.',

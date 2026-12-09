@@ -85,7 +85,7 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const r = await $fetch<any>('/api/auth/register', {
+    const r = await $fetch<Api<SessionUser>>('/api/auth/register', {
       method: 'POST',
       body: {
         name: name.value,

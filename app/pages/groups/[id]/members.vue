@@ -159,19 +159,21 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ group: any }>()
+const props = defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const { ask, toast } = useUi()
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/members`, { headers })
-const { data: ins } = await useFetch<any>('/api/instruments')
-const members = computed(() => data.value?.data as any[])
-const instruments = computed(() => ins.value?.data as any[])
+const { data, refresh } = await useFetch<Api<GroupMember[]>>(`/api/groups/${id}/members`, {
+  headers,
+})
+const { data: ins } = await useFetch<Api<Instrument[]>>('/api/instruments')
+const members = computed(() => data.value?.data)
+const instruments = computed(() => ins.value?.data)
 const name = ref(''),
   instrument = ref(''),
   error = ref(''),
-  editing = ref<any>(null),
+  editing = ref<GroupMember | null>(null),
   addOpen = ref(false),
   inviteOpen = ref(false),
   filter = ref('')
@@ -198,16 +200,16 @@ const isOwner = computed(
     mine.value?.role === 'admin' &&
     (!mine.value.permissions.length || mine.value.permissions.includes('Owner')),
 )
-const roleLabel = (m: any) =>
+const roleLabel = (m: GroupMember) =>
   m.role === 'admin'
     ? !m.permissions?.length || m.permissions.includes('Owner')
       ? 'Propietario'
       : 'Admin. parcial'
     : (ROLE_LABEL[m.role] ?? m.role)
-const canRemove = (m: any) => m.id === mine.value?.id || isAdmin.value
+const canRemove = (m: GroupMember) => m.id === mine.value?.id || isAdmin.value
 
 const sections = computed(() => {
-  const map = new Map<string, any[]>()
+  const map = new Map<string, GroupMember[]>()
   for (const m of members.value ?? []) {
     const s = instrumentSection(m.mainInstrumentId) || 'Sin instrumento'
     if (!map.has(s)) map.set(s, [])
@@ -235,7 +237,7 @@ async function add() {
     toast(errorMessage(e), true)
   }
 }
-function openPermissions(m: any) {
+function openPermissions(m: GroupMember) {
   error.value = ''
   draft.role = m.role
   draft.permissions = [...(m.permissions ?? [])]
@@ -256,7 +258,7 @@ async function save() {
     error.value = errorMessage(e)
   }
 }
-async function remove(m: any) {
+async function remove(m: GroupMember) {
   const self = m.id === mine.value?.id
   const ok = await ask({
     title: self ? '¿Salir de la agrupación?' : `¿Quitar a ${m.displayName}?`,

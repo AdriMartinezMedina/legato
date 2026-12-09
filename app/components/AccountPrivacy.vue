@@ -115,10 +115,7 @@
 const { user } = useAuth()
 const exp = reactive({ password: '', busy: false, msg: '', err: false })
 const del = reactive({ open: false, password: '', confirm: '', busy: false, msg: '' })
-const plan = ref<{
-  blockers: { groupId: string; name: string; reason: string }[]
-  groupsToDelete: { groupId: string; name: string; hasSociety: boolean }[]
-} | null>(null)
+const plan = ref<DeletionPlan | null>(null)
 
 async function exportData() {
   Object.assign(exp, { busy: true, msg: '', err: false })
@@ -151,7 +148,7 @@ async function exportData() {
 async function openDelete() {
   Object.assign(del, { open: true, msg: '', password: '', confirm: '' })
   try {
-    plan.value = (await $fetch<any>('/api/account/privacy/deletion')).data
+    plan.value = (await $fetch<Api<DeletionPlan>>('/api/account/privacy/deletion')).data
   } catch (e) {
     del.msg = errorMessage(e)
   }
