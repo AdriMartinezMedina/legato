@@ -1,4 +1,4 @@
-import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, scryptSync, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
 
 const COOKIE = 'legato_session'
@@ -38,6 +38,44 @@ export function purgeExpired() {
   run('DELETE FROM oauth_codes WHERE expires_at < ?', Date.now())
   run('DELETE FROM oauth_tokens WHERE refresh_expires_at < ?', Date.now())
   run(`DELETE FROM idempotency_keys WHERE created_at < datetime('now', '-1 day')`)
+  run('DELETE FROM password_resets WHERE expires_at < ?', new Date().toISOString())
+}
+
+const RESET_TTL_MS = 3600_000
+
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
+
+/**
+ * Crea un token de recuperación de contraseña (1 h, un solo uso) e invalida los anteriores del usuario.
+ * En la BD solo se guarda su hash: quien lea la BD no puede usarlo.
+ */
+export function createPasswordReset(userId: string) {
+  const token = randomBytes(32).toString('hex')
+  run('DELETE FROM password_resets WHERE user_id = ?', userId)
+  run(
+    'INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
+    sha256(token),
+    userId,
+    new Date(Date.now() + RESET_TTL_MS).toISOString(),
+  )
+  return token
+}
+
+/** Consume el token y devuelve el usuario, o null si no existe, ha caducado o ya se usó. */
+export function consumePasswordReset(token: string): string | null {
+  const row = one<{ user_id: string; expires_at: string; used_at: string | null }>(
+    'SELECT user_id, expires_at, used_at FROM password_resets WHERE token_hash = ?',
+    sha256(token),
+  )
+  if (!row || row.used_at || row.expires_at < new Date().toISOString()) return null
+  // La condición used_at IS NULL evita que dos peticiones simultáneas usen el mismo token
+  const ok =
+    run(
+      `UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL`,
+      new Date().toISOString(),
+      sha256(token),
+    ).changes > 0
+  return ok ? row.user_id : null
 }
 
 export function endSession(event: H3Event) {

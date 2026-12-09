@@ -62,7 +62,13 @@ const privatePaths = () => [
   `/groups/${gid}/billing`,
   `/groups/${gid}/events/${eid}`,
 ]
-const publicPaths = ['/login', '/register', '/pricing']
+const publicPaths = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  `/reset-password?token=${'a'.repeat(64)}`,
+  '/pricing',
+]
 
 async function audit(page, path, mobile) {
   const errors = []

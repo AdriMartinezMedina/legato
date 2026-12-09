@@ -6,7 +6,8 @@ interface Note {
   link?: string
 }
 
-const baseUrl = () => (process.env.LEGATO_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
+/** URL pública para enlaces en emails. Nunca se deriva de la cabecera Host (se podría falsificar). */
+export const baseUrl = () => (process.env.LEGATO_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
 /** Crea la notificación en la app y, si el usuario no lo ha desactivado, encola un email. */
 export function notifyUsers(userIds: string[], n: Note) {
