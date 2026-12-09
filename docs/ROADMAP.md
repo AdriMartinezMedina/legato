@@ -1,5 +1,9 @@
 # Roadmap de Legato: de MVP funcional a producto profesional
 
+> **Nota (2026-12-09):** el alcance y el orden de trabajo vigentes están en [PLAN_1.0.md](./PLAN_1.0.md). Este
+> documento se conserva como referencia (benchmark y detalle de las fases), pero sus casillas no reflejan el
+> rediseño 1.1.
+
 > Fecha: 2026-11-28 · Base: [FUNCIONALIDADES.md](./FUNCIONALIDADES.md) (fases 1–7), [DESPLIEGUE.md](./DESPLIEGUE.md) y la especificación funcional inicial (no incluida en el repositorio).
 > Prioridad: **P0** bloquea el lanzamiento público · **P1** necesario para competir · **P2** diferenciador / mejora.
 > Esfuerzo: **S** ≤ 2 días · **M** 3–7 días · **L** 2–4 semanas.

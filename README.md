@@ -36,6 +36,7 @@ El sistema visual, las decisiones de diseño y la comparativa antes/después est
 | [docs/TECNOLOGIAS.md](./docs/TECNOLOGIAS.md) | Lenguajes, stack, herramientas y por qué |
 | [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md) | Estructura de carpetas, capas, decisiones y tests |
 | [docs/DESPLIEGUE.md](./docs/DESPLIEGUE.md) | Vercel, Docker, variables de entorno, backups y Stripe |
+| [docs/PLAN_1.0.md](./docs/PLAN_1.0.md) | Alcance de la 1.0 de producto (v2.0.0) para competir con Glissandoo |
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | Plan para pasar de MVP a producto |
 | [docs/REDISENO.md](./docs/REDISENO.md) | Sistema de diseño de la interfaz y rediseño 1.1 |
 | [mobile/README.md](./mobile/README.md) | Apps nativas Android e iOS |
