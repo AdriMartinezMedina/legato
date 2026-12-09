@@ -73,6 +73,8 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_DB_TOKEN`                                                       | Token de la BD remota. Alternativas: `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (mandan) | —                                          |
 | `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                                           | `http://localhost:3000`                    |
 | `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                                        | `1` en producción                          |
+| `LEGATO_CSP`                                                            | Content-Security-Policy: `on`, `report-only` (solo informa) u `off`                     | `on`                                       |
+| `LEGATO_CSP_REPORT_URI`                                                 | URL que recibe los informes de violación de la CSP                                      | —                                          |
 | `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                                        | desactivado                                |
 | `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                                            | desactivado                                |
 | `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                              | 120                                        |
@@ -189,6 +191,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
 - [ ] Transporte de email configurado y probado, con SPF, DKIM y DMARC en el dominio del remitente
 - [ ] `LEGATO_SECRET` largo y aleatorio
+- [ ] CSP activa (`LEGATO_CSP` sin definir u `on`); si un proxy o CDN reescribe el HTML, comprueba que no inyecta scripts sin nonce
 - [ ] `LEGATO_ENCRYPTION_KEY` definida y guardada en un gestor de secretos, fuera de las copias de la BD
 - [ ] Stripe en modo live con webhook verificado (si cobras)
 - [ ] Una sola instancia en ejecución

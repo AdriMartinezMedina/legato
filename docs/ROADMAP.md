@@ -80,7 +80,7 @@ _Objetivo: poder lanzar sin vergüenza ni riesgo._
 
 **8.3 Seguridad y cumplimiento mínimo (M, P0)**
 
-- [ ] Cabeceras CSP, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` y `Permissions-Policy` en `server/middleware/security.ts`.
+- [x] Cabeceras CSP, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` y `Permissions-Policy` en `server/middleware/security.ts`.
 - [ ] Páginas legales: aviso legal, privacidad, cookies y términos (y DPA para quien contrata). Enlaces en el pie.
 - [ ] Banner de cookies solo si se añade analítica no esencial (con analítica sin cookies, como Plausible o Umami, no hace falta).
 - [ ] RGPD: exportar mis datos (JSON y ZIP), borrar la cuenta con anonimización (conservando el histórico de asistencia como "Exmiembro") y registrar consentimientos.
