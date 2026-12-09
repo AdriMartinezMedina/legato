@@ -5,13 +5,13 @@ export default defineNitroPlugin(() => {
     !process.env.LEGATO_ENCRYPTION_KEY &&
     !process.env.NUXT_PUBLIC_DEMO
   )
-    console.warn(
+    logger.warn(
       '[crypto] Sin LEGATO_ENCRYPTION_KEY: los IBAN se cifran con una clave guardada en la propia BD, que no protege ante una copia de la BD',
     )
   try {
     const n = encryptAtRest()
-    if (n) console.log(`[crypto] ${n} campos bancarios cifrados o recifrados`)
+    if (n) logger.info('[crypto] Campos bancarios cifrados o recifrados', { n })
   } catch (e) {
-    console.error('[crypto] No se pudieron cifrar los datos bancarios', e)
+    logger.error('[crypto] No se pudieron cifrar los datos bancarios', { err: e })
   }
 })

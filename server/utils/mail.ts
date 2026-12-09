@@ -227,6 +227,7 @@ async function deliver(
   }
   switch (transport) {
     case 'log':
+      // Transporte de desarrollo: muestra el email tal cual, sin pasar por el log estructurado
       console.log(`[mail] ${m.to}: ${m.subject}`)
       return
     case 'webhook':

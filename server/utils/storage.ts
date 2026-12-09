@@ -201,7 +201,7 @@ export async function processStorage(batch = 25) {
       run('DELETE FROM storage_deletions WHERE key = ?', key)
       deleted++
     } catch (e) {
-      console.error('[storage] no se pudo borrar', key, e)
+      logger.error('storage: no se pudo borrar', { key, err: e })
     }
   }
   for (const t of FILE_TABLES) {
@@ -221,7 +221,7 @@ export async function processStorage(batch = 25) {
         if (!Number(r.changes)) await s.delete(key)
         else migrated++
       } catch (e) {
-        console.error('[storage] no se pudo migrar', t.table, row.id, e)
+        logger.error('storage: no se pudo migrar', { table: t.table, id: row.id, err: e })
         break
       }
     }

@@ -205,6 +205,16 @@ export function subprocessors() {
             : 'Copias de seguridad de la base de datos',
       location: '—',
     })
+  // Registro de errores (Sentry o compatible), del servidor o del navegador
+  const errorsDsn = sentryDsn() || process.env.NUXT_PUBLIC_SENTRY_DSN?.trim()
+  if (errorsDsn) {
+    const p = monitoringProvider(errorsDsn)
+    out.push({
+      name: env('LEGATO_LEGAL_MONITORING') ?? p.name,
+      purpose: 'Registro de errores técnicos (se envían sin datos personales)',
+      location: p.location,
+    })
+  }
   const t = (process.env.LEGATO_MAIL_TRANSPORT || '').toLowerCase()
   const mail: Record<string, { name: string; location: string }> = {
     resend: { name: 'Resend, Inc.', location: 'EE. UU. (cláusulas contractuales tipo)' },

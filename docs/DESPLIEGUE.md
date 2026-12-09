@@ -121,6 +121,12 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_RESET_LIMIT`                                                    | Emails de recuperación de contraseña/hora/email (×4 por IP)                                                    | 5                                          |
 | `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                                                               | 10                                         |
 | `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                                                            | activo                                     |
+| `SENTRY_DSN`                                                            | Errores del servidor a Sentry/GlitchTip (§6.1)                                                                 | —                                          |
+| `NUXT_PUBLIC_SENTRY_DSN`                                                | Errores del navegador (se añade a `connect-src` de la CSP)                                                     | —                                          |
+| `SENTRY_ENVIRONMENT`, `NUXT_PUBLIC_SENTRY_ENVIRONMENT`                  | Entorno en Sentry (`production`, `staging`...)                                                                 | `NODE_ENV` / `production`                  |
+| `LEGATO_LOG_FORMAT`, `LEGATO_LOG_LEVEL`                                 | `json` o `pretty`; nivel mínimo `debug`, `info`, `warn` o `error`                                              | `json` en producción; `info`               |
+| `LEGATO_ACCESS_LOG`                                                     | `1` registra cada petición                                                                                     | desactivado                                |
+| `LEGATO_QUEUE_STUCK_MINUTES`, `LEGATO_QUEUE_FAILED_ALERT`               | Umbrales de alerta de las colas de email y push                                                                | `30`; `10`                                 |
 | `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                                                       | desactivado                                |
 | `LEGATO_MAIL_TRANSPORT`                                                 | `smtp`, `resend`, `postmark`, `webhook` o `log` (ver §5)                                                       | `webhook` si hay webhook; si no, sin envío |
 | `LEGATO_SMTP_URL` / `LEGATO_RESEND_KEY` / `LEGATO_POSTMARK_TOKEN`       | Credenciales del transporte elegido                                                                            | —                                          |
@@ -134,6 +140,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_LEGAL_EMAIL`                                                    | Email de contacto para privacidad                                                                              | —                                          |
 | `LEGATO_LEGAL_DPO_EMAIL`                                                | Email del delegado de protección de datos (opcional)                                                           | —                                          |
 | `LEGATO_LEGAL_REGISTRY`                                                 | Inscripción registral (opcional)                                                                               | —                                          |
+| `LEGATO_LEGAL_MONITORING`                                               | Nombre del servicio de errores en la lista de subencargados (si no, se deduce del DSN)                         | —                                          |
 | `LEGATO_LEGAL_STORAGE`                                                  | Nombre del proveedor de almacenamiento en la lista de subencargados (si no, se deduce del endpoint)            | —                                          |
 | `LEGATO_LEGAL_HOSTING`                                                  | Proveedor de alojamiento y país (se lista como subencargado)                                                   | —                                          |
 | `LEGATO_AUDIT_DAYS`                                                     | Días que se conserva el registro de actividad                                                                  | 730                                        |
@@ -181,6 +188,37 @@ Por defecto corre un planificador interno (recordatorios, envío de emails, etc.
 ```bash
 curl -fsS -X POST -H "x-cron-secret: $LEGATO_CRON_SECRET" https://legato.tudominio.com/api/jobs/run
 ```
+
+### 6.1 Monitorización, logs y alertas
+
+**Logs.** En producción cada línea es un JSON (`time`, `level`, `msg`, `requestId` y campos), legible con
+`docker compose logs legato | jq` o enviable a cualquier agregador. Los textos salen sin emails, IBAN ni tokens.
+`LEGATO_LOG_FORMAT=pretty` los deja legibles y `LEGATO_LOG_LEVEL` fija el mínimo (`info` por defecto).
+`LEGATO_ACCESS_LOG=1` registra además cada petición (método, ruta sin query, estado y milisegundos).
+
+**requestId.** Cada respuesta lleva `x-request-id`, que aparece en los logs y en Sentry; los errores de la API v1 lo
+devuelven en el cuerpo. Con `LEGATO_TRUST_PROXY=1` se respeta el que mande el proxy, para seguir una petición de punta
+a punta.
+
+**Errores (Sentry o GlitchTip).** Con `SENTRY_DSN`, los errores 5xx del servidor y las excepciones no capturadas se
+envían con su `requestId`, método y ruta; con `NUXT_PUBLIC_SENTRY_DSN` (puede ser el mismo proyecto u otro), también
+los del navegador. Solo errores: ni trazas de rendimiento ni grabación de sesiones. No se recogen usuario, cookies,
+cabeceras, cuerpos ni parámetros de la URL, y los textos se limpian antes de salir. El SDK del navegador solo se
+descarga si hay DSN. Para datos en la UE usa la región europea de Sentry (`*.de.sentry.io`) o
+[GlitchTip](https://glitchtip.com) autoalojado; el servicio aparece solo entre los subencargados de `/legal`.
+
+Para comprobar la configuración, lanza un error de prueba y búscalo en Sentry por su `x-request-id`:
+
+```bash
+curl -si -X POST -H "x-cron-secret: $LEGATO_CRON_SECRET" https://legato.tudominio.com/api/jobs/error-test
+```
+
+**Colas atascadas.** En cada pasada de las tareas se revisan las colas de email (si hay transporte) y push. Hay alerta
+—en el log como `error` y en Sentry como «Cola de email/push atascada»— si hay mensajes pendientes de más de
+`LEGATO_QUEUE_STUCK_MINUTES` (30) o si en 24 h han fallado definitivamente `LEGATO_QUEUE_FAILED_ALERT` (10) o más. Se
+avisa como mucho una vez por hora y cola. Crea en Sentry una regla de alerta (email o Slack) para esos mensajes.
+
+**Disponibilidad.** Vigila `/api/health` desde fuera (UptimeRobot, Better Stack, Uptime Kuma…).
 
 ## 7. Stripe
 
@@ -306,6 +344,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
 - [ ] Volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
 - [ ] `/api/health` vigilado por un monitor de disponibilidad
+- [ ] `SENTRY_DSN` (y `NUXT_PUBLIC_SENTRY_DSN`) con un error de prueba recibido y una regla de alerta para las colas atascadas (§6.1)
 - [ ] Secretos de solo lectura del workflow de restauración mensual definidos y una primera ejecución manual en verde
 - [ ] `LEGATO_S3_*` definidas con un bucket **privado** para partituras y documentos (versionado activado si el proveedor lo permite)
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)

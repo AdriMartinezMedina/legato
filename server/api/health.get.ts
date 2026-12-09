@@ -7,7 +7,7 @@ export default defineEventHandler((event): { status: 'ok' | 'error' } => {
     one('SELECT 1 AS ok')
     return { status: 'ok' }
   } catch (e) {
-    console.error('[health] la base de datos no responde', e)
+    logger.error('health: la base de datos no responde', { err: e }, event)
     setResponseStatus(event, 503)
     return { status: 'error' }
   }

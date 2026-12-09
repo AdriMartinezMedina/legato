@@ -26,6 +26,8 @@
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "@sentry/node": "^11.25.0",
+    "@sentry/vue": "^11.25.0",
     "aws4fetch": "^1.0.20",
     "libsql": "^0.5.29",
     "nodemailer": "^10.6.5",
