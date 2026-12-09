@@ -44,9 +44,13 @@ export default defineEventHandler(async (event) => {
   const title = (field('title') || filename).slice(0, 140)
 
   const id = uid()
+  const stored = await storeFile(fileKey('documents', m.group_id, id, filename), file.data, {
+    filename,
+    contentType: 'application/octet-stream',
+  })
 
   run(
-    'INSERT INTO society_documents (id, group_id, title, kind, visibility, filename, size, data) VALUES (?,?,?,?,?,?,?,?)',
+    'INSERT INTO society_documents (id, group_id, title, kind, visibility, filename, size, data, storage_key) VALUES (?,?,?,?,?,?,?,?,?)',
     id,
     m.group_id,
     title,
@@ -54,7 +58,8 @@ export default defineEventHandler(async (event) => {
     visibility,
     filename,
     file.data.length,
-    file.data,
+    stored.data,
+    stored.storageKey,
   )
 
   audit(event, {

@@ -164,6 +164,20 @@ export function legalOperator() {
  * Subencargados reales de esta instalación, según lo que esté configurado: la política de
  * privacidad y el DPA los listan sin que haya que mantener la lista a mano.
  */
+/** Nombre legible del proveedor de almacenamiento a partir de su endpoint S3. */
+function storageProvider(endpoint: string) {
+  let host: string
+  try {
+    host = new URL(endpoint).host
+  } catch {
+    return 'Almacenamiento de objetos (S3)'
+  }
+  if (host.endsWith('r2.cloudflarestorage.com')) return 'Cloudflare, Inc. (R2)'
+  if (host.endsWith('amazonaws.com')) return 'Amazon Web Services EMEA SARL (S3)'
+  if (host.endsWith('backblazeb2.com')) return 'Backblaze, Inc. (B2)'
+  return host
+}
+
 export function subprocessors() {
   const out: { name: string; purpose: string; location: string }[] = []
   const hosting = env('LEGATO_LEGAL_HOSTING')
@@ -171,6 +185,24 @@ export function subprocessors() {
     out.push({
       name: hosting,
       purpose: 'Alojamiento del servidor y la base de datos',
+      location: '—',
+    })
+  // Almacenamiento de objetos: archivos (LEGATO_S3_*) y copias de la BD (Litestream)
+  const files = storageKind() === 's3'
+  const backups = !!process.env.LITESTREAM_REPLICA_URL?.startsWith('s3:')
+  if (files || backups)
+    out.push({
+      name:
+        env('LEGATO_LEGAL_STORAGE') ??
+        storageProvider(
+          (files ? process.env.LEGATO_S3_ENDPOINT : process.env.LITESTREAM_ENDPOINT) ?? '',
+        ),
+      purpose:
+        files && backups
+          ? 'Almacenamiento de partituras y documentos, y copias de seguridad'
+          : files
+            ? 'Almacenamiento de partituras y documentos'
+            : 'Copias de seguridad de la base de datos',
       location: '—',
     })
   const t = (process.env.LEGATO_MAIL_TRANSPORT || '').toLowerCase()

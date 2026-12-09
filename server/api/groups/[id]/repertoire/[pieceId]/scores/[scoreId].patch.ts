@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   const m = requirePermission(event, 'Repertoire')
   const scoreId = getRouterParam(event, 'scoreId')!
   const row = one(
-    'SELECT id, filename, data FROM score_files WHERE id = ? AND piece_id = ? AND group_id = ?',
+    'SELECT id, filename, data, storage_key FROM score_files WHERE id = ? AND piece_id = ? AND group_id = ?',
     scoreId,
     getRouterParam(event, 'pieceId'),
     m.group_id,
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     }),
   )
   if (b.reclassify) {
-    const c = await classifyScore(row.filename, Buffer.from(row.data))
+    const c = await classifyScore(row.filename, await loadFile(row))
     const apply = !!c.instrumentId && c.confidence >= MIN_CONFIDENCE
     if (apply)
       run(
