@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
 
 // Reinicio diario de la demo pública (.github/workflows/demo-reset.yml): vacía la BD compartida y vuelve a
-// cargar los datos de ejemplo con scripts/seed.mjs. Desactivado (404) si no hay LEGATO_DEMO_RESET_TOKEN.
+// cargar los datos de ejemplo con scripts/seed.mjs. Desactivado (404) si no hay LEGATO_DEMO_RESET_TOKEN o si la
+// instalación no es la demo (NUXT_PUBLIC_DEMO): un token puesto por error en producción no puede borrarla.
 
 /**
  * Tablas que no se vacían: el catálogo fijo que useDb() rellena al arrancar y la configuración del
@@ -45,10 +45,10 @@ function seed(): Promise<void> {
 }
 
 export default defineEventHandler(async (event) => {
-  const token = process.env.LEGATO_DEMO_RESET_TOKEN
-  const given = getHeader(event, 'x-demo-reset-token') ?? ''
-  const h = (s: string) => createHash('sha256').update(s).digest('hex')
-  if (!token || h(given) !== h(token))
+  if (
+    !process.env.NUXT_PUBLIC_DEMO ||
+    !secretMatches(process.env.LEGATO_DEMO_RESET_TOKEN, getHeader(event, 'x-demo-reset-token'))
+  )
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   wipe()
   await seed()

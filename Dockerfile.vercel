@@ -1,7 +1,9 @@
-# Imagen para la demo pública en Vercel (Container runtime).
-# Igual que el Dockerfile de producción, con datos de ejemplo al arrancar. La BD es la de LEGATO_DB: en Vercel,
-# una URL libsql:// de Turso (TURSO_DATABASE_URL y TURSO_AUTH_TOKEN, de la integración de Turso) compartida por todas las
-# instancias; sin ella, un archivo efímero en /tmp por instancia.
+# Imagen de Vercel (Container runtime) para la demo pública y para producción: los dos proyectos de Vercel
+# construyen este archivo. La BD es la de TURSO_DATABASE_URL y TURSO_AUTH_TOKEN (integración de Turso),
+# compartida por todas las instancias. scripts/vercel-start.mjs decide al arrancar:
+# - demo (NUXT_PUBLIC_DEMO=1 en el proyecto): datos de ejemplo; sin Turso cae a un archivo efímero en /tmp.
+# - producción (sin NUXT_PUBLIC_DEMO): no arranca sin BD remota, para no perder datos.
+# Por defecto la imagen es de producción: si a la demo le faltara su variable, saldría vacía, nunca al revés.
 FROM node:24-slim AS build
 WORKDIR /app
 COPY package*.json ./
@@ -19,13 +21,11 @@ ENV NODE_ENV=production \
     LEGATO_DB=/tmp/legato.db \
     LEGATO_TRUST_PROXY=1 \
     LEGATO_SECURE_COOKIES=1 \
-    LEGATO_HSTS=1 \
-    LEGATO_MAIL_TRANSPORT=log \
-    NUXT_PUBLIC_DEMO=1
+    LEGATO_HSTS=1
 COPY --from=build /app/.output ./.output
 # Binario nativo de libsql (BD remota Turso): se carga con require dinámico y la build no lo incluye sola
 COPY --from=build /app/node_modules/@libsql ./.output/server/node_modules/@libsql
 COPY scripts ./scripts
 USER node
 EXPOSE 3000
-CMD ["node", "scripts/demo-start.mjs"]
+CMD ["node", "scripts/vercel-start.mjs"]

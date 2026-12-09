@@ -23,6 +23,9 @@ before(async () => {
     LEGATO_RATE_LIMIT: '3',
     LEGATO_MAIL_TRANSPORT: 'webhook',
     LEGATO_MAIL_WEBHOOK: 'http://127.0.0.1:3973/send',
+    // La IP del cliente sale de X-Forwarded-For: `localhost` puede conectar por IPv4 o IPv6 y repartiría
+    // los intentos entre dos contadores (::1 y 127.0.0.1)
+    LEGATO_TRUST_PROXY: '1',
   }
   a = await startServer({ port: 3967, name: 'shared-limits', env })
   b = await startServer({ port: 3968, name: 'shared-limits', env, keepDb: true })
@@ -39,7 +42,11 @@ const jobs = (s) => s.api('/api/jobs/run', { method: 'POST', headers: { 'x-cron-
 test('el límite de intentos de login se suma entre instancias', async () => {
   const u = await a.user('Ana')
   const bad = (s) =>
-    s.api('/api/auth/login', { method: 'POST', body: { email: u.email, password: 'mala-clave' } })
+    s.api('/api/auth/login', {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.7' },
+      body: { email: u.email, password: 'mala-clave' },
+    })
   // 4 intentos repartidos entre las dos instancias: el quinto se bloquea en cualquiera
   for (const s of [a, b, a, b]) assert.equal((await bad(s)).status, 401)
   const blocked = await bad(a)

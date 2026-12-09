@@ -5,5 +5,11 @@
       "**": false,
       "master": true
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/jobs/run",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }
