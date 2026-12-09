@@ -138,5 +138,6 @@ export async function runJobs() {
   const reminders = runReminders()
   const emails = await flushOutbox()
   const pushes = await flushPush()
-  return { reminders, emails, pushes }
+  const files = await processStorage()
+  return { reminders, emails, pushes, files }
 }

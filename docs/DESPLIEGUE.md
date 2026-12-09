@@ -49,13 +49,14 @@ evitan los límites de Vercel Hobby (que no admite uso comercial) y el coste de 
 
 Pasos:
 
-1. Crea un bucket privado para la réplica, por ejemplo en **Cloudflare R2** (sin coste de salida), y una clave con
-   permiso de lectura y escritura solo sobre ese bucket.
+1. Crea dos buckets privados, por ejemplo en **Cloudflare R2** (sin coste de salida): uno para la réplica de la BD y
+   otro para las partituras y documentos (sección 8.1). Crea una clave de lectura y escritura para cada uno, limitada
+   a su bucket.
 2. En el servidor, con Docker instalado y el dominio apuntando a su IP:
 
    ```bash
    git clone <repo> legato && cd legato
-   cp .env.example .env   # rellena LEGATO_DOMAIN, LEGATO_BASE_URL, LITESTREAM_*, secretos y claves (sección 4)
+   cp .env.example .env   # rellena LEGATO_DOMAIN, LEGATO_BASE_URL, LITESTREAM_*, LEGATO_S3_*, secretos y claves (sección 4)
    docker compose up -d --build
    docker compose logs -f legato   # debe aparecer litestream replicando y Legato escuchando
    ```
@@ -103,6 +104,9 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LITESTREAM_REPLICA_URL`                                                | Réplica continua de la BD (imagen Docker): `s3://bucket/ruta` o `file:///ruta`. Sin ella no hay copia continua | —                                          |
 | `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`                              | Endpoint y región S3 compatibles (R2: `https://<cuenta>.r2.cloudflarestorage.com` y `auto`)                    | —                                          |
 | `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY`              | Credenciales del bucket de la réplica                                                                          | —                                          |
+| `LEGATO_S3_ENDPOINT`, `LEGATO_S3_BUCKET`, `LEGATO_S3_REGION`            | Almacenamiento de partituras y documentos (sección 8.1). Con bucket, los archivos salen de la BD               | — (en la BD)                               |
+| `LEGATO_S3_ACCESS_KEY_ID`, `LEGATO_S3_SECRET_ACCESS_KEY`                | Credenciales del bucket de archivos                                                                            | —                                          |
+| `LEGATO_STORAGE`, `LEGATO_STORAGE_DIR`                                  | Forzar `inline` (BD), `fs` (directorio local, solo desarrollo y tests) o `s3`                                  | según `LEGATO_S3_BUCKET`                   |
 | `LEGATO_DOMAIN`                                                         | Dominio que sirve Caddy en `docker-compose.yml`                                                                | —                                          |
 | `LEGATO_DB_TOKEN`                                                       | Token de la BD remota. Alternativas: `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (mandan)                        | —                                          |
 | `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                                                                  | `http://localhost:3000`                    |
@@ -130,6 +134,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_LEGAL_EMAIL`                                                    | Email de contacto para privacidad                                                                              | —                                          |
 | `LEGATO_LEGAL_DPO_EMAIL`                                                | Email del delegado de protección de datos (opcional)                                                           | —                                          |
 | `LEGATO_LEGAL_REGISTRY`                                                 | Inscripción registral (opcional)                                                                               | —                                          |
+| `LEGATO_LEGAL_STORAGE`                                                  | Nombre del proveedor de almacenamiento en la lista de subencargados (si no, se deduce del endpoint)            | —                                          |
 | `LEGATO_LEGAL_HOSTING`                                                  | Proveedor de alojamiento y país (se lista como subencargado)                                                   | —                                          |
 | `LEGATO_AUDIT_DAYS`                                                     | Días que se conserva el registro de actividad                                                                  | 730                                        |
 | `LEGATO_MAIL_FROM`                                                      | Remitente                                                                                                      | `Legato <no-reply@legato.local>`           |
@@ -209,6 +214,24 @@ sqlite3 /var/lib/legato/legato.db ".backup '/backups/legato-$(date +%F).db'"
 
 Con Docker: `docker compose exec legato node -e "const {DatabaseSync}=require('node:sqlite');new DatabaseSync('/data/legato.db').exec(\"VACUUM INTO '/data/backup.db'\")"` y copia `backup.db` fuera. Programa la copia a diario y **prueba la restauración**.
 
+### 8.1 Partituras y documentos
+
+Con `LEGATO_S3_BUCKET`, las partituras y los documentos de la sociedad se guardan en el almacenamiento de objetos y no
+en la BD, que se queda pequeña (y su réplica, ligera). Las descargas pasan por Legato, que comprueba los permisos y
+redirige a una **URL firmada válida 5 minutos**; el bucket debe ser **privado**. Las claves de los objetos
+(`scores/<agrupación>/<id>.pdf`, `documents/<agrupación>/<id>.<ext>`) no llevan el nombre original del archivo.
+
+Para R2: `LEGATO_S3_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com`, `LEGATO_S3_BUCKET=<bucket>` y
+`LEGATO_S3_REGION=auto`. Para S3 de AWS: `https://s3.<región>.amazonaws.com` y la región.
+
+- **Migración**: al activar el bucket en una instalación con archivos dentro de la BD, la tarea programada los sube
+  por lotes (25 de cada tabla por pasada, cada 5 minutos) y vacía su columna en la BD. El espacio liberado se reutiliza;
+  para devolverlo al disco, ejecuta `VACUUM` con Legato parado.
+- **Borrado**: al borrar una partitura, un documento, una obra o una agrupación entera, un trigger de SQLite encola la
+  clave del archivo y la tarea programada lo borra del bucket.
+- **Sin bucket** los archivos siguen dentro de la BD, para no dejarlos fuera de las copias; en producción se avisa al
+  arrancar. Las copias del bucket de archivos son cosa del proveedor: activa el versionado de objetos si lo ofrece.
+
 ### Datos bancarios cifrados
 
 Los IBAN de los mandatos, el IBAN del acreedor y el XML de las remesas SEPA se guardan cifrados con **AES-256-GCM**
@@ -246,6 +269,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
 - [ ] Volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
 - [ ] `/api/health` vigilado por un monitor de disponibilidad
+- [ ] `LEGATO_S3_*` definidas con un bucket **privado** para partituras y documentos (versionado activado si el proveedor lo permite)
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
 - [ ] Transporte de email configurado y probado, con SPF, DKIM y DMARC en el dominio del remitente
 - [ ] `LEGATO_SECRET` largo y aleatorio

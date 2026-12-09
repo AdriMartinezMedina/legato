@@ -212,7 +212,7 @@ Cierra los huecos entre lo construido y la especificación.
 _Las limitaciones actuales están documentadas en DEPLOY.md: una sola instancia, rate limit en memoria y SQLite en un archivo._
 
 - [x] **Backups continuos** con Litestream (SQLite → S3/R2) en la imagen de producción; la CI restaura la réplica en cada PR. Pendiente: restaurar mensualmente la réplica real de producción.
-- [ ] Ficheros (partituras, documentos, audio) en **almacenamiento de objetos** (S3, R2 o MinIO) con URLs firmadas; ahora mismo están en la base de datos o en disco.
+- [x] Ficheros (partituras y documentos) en **almacenamiento de objetos** (S3, R2 o MinIO) con URLs firmadas, migración de los que había en la BD y borrado en cascada. El audio llegará con el repertorio avanzado.
 - [ ] Capa de datos que permita **migrar a PostgreSQL** cuando haga falta (más de 500 agrupaciones o varias instancias): migraciones versionadas y consultas aisladas por `group_id`.
 - [ ] Rate limit y cola de trabajos compartidos (Redis, o una tabla en Postgres) para poder escalar horizontalmente.
 - [ ] Observabilidad: Sentry (frontend y backend), logs estructurados con `requestId`, métricas (OpenTelemetry), alertas de colas de email y push atascadas.

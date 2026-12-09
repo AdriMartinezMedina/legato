@@ -357,6 +357,9 @@ export function useDb(): Db {
     ['society_members', 'email_opt_out', 'INTEGER NOT NULL DEFAULT 0'],
     ['score_files', 'classification_source', 'TEXT'],
     ['score_files', 'classification_confidence', 'REAL'],
+    // Archivo en el almacenamiento de objetos (server/utils/storage.ts); NULL = bytes en `data`
+    ['score_files', 'storage_key', 'TEXT'],
+    ['society_documents', 'storage_key', 'TEXT'],
   ]) {
     const have = db
       .prepare(`PRAGMA table_info(${table})`)
@@ -400,6 +403,19 @@ export function useDb(): Db {
   ]) {
     if (!cols.includes(col)) db.exec(`ALTER TABLE events ADD COLUMN ${col} ${def}`)
   }
+  // Archivos borrados (también en cascada al borrar obras o agrupaciones): su clave se encola y processStorage()
+  // la elimina del almacenamiento de objetos
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS storage_deletions (
+      key TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TRIGGER IF NOT EXISTS tr_score_files_storage AFTER DELETE ON score_files
+      WHEN OLD.storage_key IS NOT NULL
+      BEGIN INSERT OR IGNORE INTO storage_deletions (key) VALUES (OLD.storage_key); END;
+    CREATE TRIGGER IF NOT EXISTS tr_society_documents_storage AFTER DELETE ON society_documents
+      WHEN OLD.storage_key IS NOT NULL
+      BEGIN INSERT OR IGNORE INTO storage_deletions (key) VALUES (OLD.storage_key); END;
+  `)
   const ins = db.prepare('INSERT OR IGNORE INTO instruments (id, section) VALUES (?, ?)')
   for (const [id, section] of INSTRUMENTS) ins.run(id, section)
   return db
