@@ -160,7 +160,7 @@ test('sin variable se usa una clave guardada en la BD, que se borra al pasar a l
 
 test('el reinicio de la demo conserva la clave: los IBAN de ejemplo se leen tras reiniciar', async () => {
   s.stop()
-  s = await start('encryption-demo', { LEGATO_DEMO_RESET_TOKEN: 'reset' })
+  s = await start('encryption-demo', { LEGATO_DEMO_RESET_TOKEN: 'reset', NUXT_PUBLIC_DEMO: '1' })
   const keyBefore = s
     .sql()
     .prepare(`SELECT value FROM app_config WHERE key = 'encryption_key'`)

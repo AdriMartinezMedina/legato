@@ -1,7 +1,8 @@
 name: Limpieza de imágenes en Vercel
 
 # Cada despliegue con Dockerfile deja una imagen en el Vercel Container Registry y Vercel no
-# borra las antiguas, así que acaban llenando el espacio del plan. Tras cada despliegue a
+# borra las antiguas, así que acaban llenando el espacio del plan. Se limpian los dos proyectos
+# que construyen Dockerfile.vercel: la demo y producción. Tras cada despliegue a
 # producción se borran todas menos la de producción y las más nuevas que ella (previews
 # que pueden estar en uso). Corre también una vez por semana y se puede lanzar a mano.
 on:
@@ -19,12 +20,19 @@ concurrency:
 
 jobs:
   limpiar:
+    name: limpiar (${{ matrix.proyecto.nombre }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        proyecto:
+          - { nombre: demo, id: prj_xt73qylJDkgmv4r2aQhfWtD2HsKP }
+          - { nombre: producción, id: prj_gYVLPI12n5Zurb7RCW1w9AxVk7yZ }
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       TEAM_ID: team_LxEC6hv8WbhUCjRtkTIzF4bO
-      PROJECT_ID: prj_xt73qylJDkgmv4r2aQhfWtD2HsKP
+      PROJECT_ID: ${{ matrix.proyecto.id }}
       REPOSITORIO: dockerfile
     steps:
       - name: Borrar imágenes antiguas
