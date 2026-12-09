@@ -27,7 +27,8 @@ server/                   Backend (Nitro)
     groups/[id]/...       Todo lo que cuelga de una agrupación: eventos, asistencia, pagos, sociedad...
     v1/                   API pública versionada (API key / OAuth), contrato en /api/v1/openapi.json
   routes/                 Rutas fuera de /api: MCP, OAuth 2.1, .well-known, feed iCal
-  middleware/security.ts  Cabeceras de seguridad y no-store en la API
+  middleware/security.ts  Cabeceras de seguridad, CSP con nonce y no-store en la API
+  plugins/csp.ts          Pone el nonce de la CSP en los <script> del HTML de Nuxt
   plugins/jobs.ts         Planificador interno (recordatorios, colas de email y push)
   utils/                  Dominio y servicios compartidos (auto-importados por Nitro)
     db.ts                 Conexión, esquema (49 tablas) y migraciones idempotentes
@@ -62,6 +63,7 @@ docs/                     Esta documentación
   que los permisos y validaciones son los mismos.
 - **Datos sensibles.** IBAN validados (mod-97) y enmascarados en la API; solo aparecen completos en el XML SEPA. En la BD, los IBAN y el XML de las remesas van cifrados con AES-256-GCM (`server/utils/fieldcrypto.ts`); los datos antiguos en claro se cifran solos al arrancar.
 - **Auditoría.** `server/utils/audit.ts` escribe en `audit_log` desde cada handler que cambia pagos, sociedad, permisos o borra datos (`audit(event, {...})`, con el diff antes/después y las claves sensibles enmascaradas). Solo hay lectura (`GET /api/groups/:id/audit`, propietarios); la purga va en `purgeExpired()`.
+- **CSP.** Las páginas llevan `script-src 'self' 'nonce-…'` con un nonce nuevo por petición: el middleware lo genera y `server/plugins/csp.ts` lo añade a los `<script>` que escribe Nuxt (hook `render:html`). Sin `unsafe-inline` ni `eval` en scripts. Los estilos admiten `unsafe-inline` por el CSS crítico incrustado y los atributos `style` de Vue. También se fijan `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'` y `form-action 'self'`. La API responde con `default-src 'none'; sandbox`. En desarrollo (Vite) no se aplica.
 
 ## Tests
 
