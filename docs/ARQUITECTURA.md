@@ -60,7 +60,7 @@ docs/                     Esta documentación
   `dryRun` y errores `{error, requestId}`; la interna puede cambiar libremente con la interfaz.
 - **MCP sobre la API v1.** El servidor MCP (`POST /mcp`) no tiene lógica propia: traduce herramientas a llamadas v1, así
   que los permisos y validaciones son los mismos.
-- **Datos sensibles.** IBAN validados (mod-97) y enmascarados en la API; solo aparecen completos en el XML SEPA.
+- **Datos sensibles.** IBAN validados (mod-97) y enmascarados en la API; solo aparecen completos en el XML SEPA. En la BD, los IBAN y el XML de las remesas van cifrados con AES-256-GCM (`server/utils/fieldcrypto.ts`); los datos antiguos en claro se cifran solos al arrancar.
 
 ## Tests
 

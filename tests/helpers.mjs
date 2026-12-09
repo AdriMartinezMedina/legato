@@ -3,9 +3,10 @@ import { rmSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 
 /** Arranca el servidor ya compilado (.output) con su propia BD y puerto; cada archivo de test usa los suyos. */
-export async function startServer({ port, name, env = {} }) {
+export async function startServer({ port, name, env = {}, keepDb = false }) {
   const db = `./data/test-${name}.db`
-  for (const s of ['', '-wal', '-shm']) rmSync(db + s, { force: true })
+  // keepDb: reutiliza la BD de un arranque anterior (migraciones, cambio de claves)
+  if (!keepDb) for (const s of ['', '-wal', '-shm']) rmSync(db + s, { force: true })
   const base = `http://localhost:${port}`
   const proc = spawn('node', ['.output/server/index.mjs'], {
     env: { ...process.env, PORT: String(port), LEGATO_DB: db, LEGATO_SCHEDULER: 'off', ...env },
