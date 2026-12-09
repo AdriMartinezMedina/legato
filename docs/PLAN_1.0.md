@@ -80,6 +80,8 @@ Esfuerzo: **S** ≤ 2 días · **M** 3–7 días · **L** 2–4 semanas.
 
 ### Hito A — Cimientos de producto (P0) · ~3 semanas
 
+**Estado (2026-12-09): completado.** A1–A11 fusionadas en `develop` (#19–#29) y publicadas en v1.2.0.
+
 | #   | Tarea                                                                                                                                                 | Esf.                         |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | A1  | Recuperar contraseña (token de un uso, 1 h, rate limit por IP y email)                                                                                | S                            |
@@ -95,6 +97,8 @@ Esfuerzo: **S** ≤ 2 días · **M** 3–7 días · **L** 2–4 semanas.
 | A11 | `nuxt typecheck` en CI, tipos compartidos server/app y eliminar `any` en páginas                                                                      | M                            |
 
 ### Hito B — Infraestructura de producción (P0) · ~2 semanas
+
+**Estado (2026-12-09): B1–B4 completadas** (#30–#33, v1.2.0). B1 decidido: VPS con Docker, SQLite y Litestream hacia R2/S3; la demo sigue en Vercel con Turso. Pendientes: B5–B7.
 
 | #   | Tarea                                                                                                                                                                  | Esf. |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
