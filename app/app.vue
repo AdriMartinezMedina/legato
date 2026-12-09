@@ -16,6 +16,7 @@
       </nav>
     </header>
     <main class="content"><NuxtPage /></main>
+    <LegalFooter />
     <UiHost />
   </div>
 
@@ -83,7 +84,9 @@ const AUTH_PAGES = [
 ]
 const layout = computed(() => {
   if (AUTH_PAGES.includes(route.path)) return 'auth'
-  if (!user.value || route.path.startsWith('/oauth/')) return 'public'
+  // Los textos legales se leen igual con o sin sesión
+  if (!user.value || route.path.startsWith('/oauth/') || route.path.startsWith('/legal'))
+    return 'public'
   return 'app'
 })
 const inGroup = computed(

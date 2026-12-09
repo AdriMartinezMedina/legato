@@ -59,6 +59,7 @@
           <AppIcon name="logout" :size="16" />Salir
         </button>
       </div>
+      <NuxtLink to="/legal/privacidad" class="sidebar__legal">Privacidad y legal</NuxtLink>
     </div>
   </aside>
 </template>

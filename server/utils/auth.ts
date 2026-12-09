@@ -41,6 +41,19 @@ export function purgeExpired() {
   run('DELETE FROM oauth_tokens WHERE refresh_expires_at < ?', Date.now())
   run(`DELETE FROM idempotency_keys WHERE created_at < datetime('now', '-1 day')`)
   run('DELETE FROM password_resets WHERE expires_at < ?', new Date().toISOString())
+  // Plazos de conservación publicados en la política de privacidad (ver RETENTION en legal.ts)
+  run(
+    `DELETE FROM notifications WHERE created_at < datetime('now', ?)`,
+    `-${RETENTION.notificationsDays} days`,
+  )
+  run(
+    `DELETE FROM email_outbox WHERE status != 'pending' AND created_at < datetime('now', ?)`,
+    `-${RETENTION.emailLogDays} days`,
+  )
+  run(
+    `DELETE FROM push_outbox WHERE status != 'pending' AND created_at < datetime('now', ?)`,
+    `-${RETENTION.pushLogDays} days`,
+  )
   purgeAudit()
 }
 

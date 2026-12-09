@@ -71,6 +71,11 @@
           >Si otra agrupación te ha invitado, ambas obtenéis un descuento.</span
         >
       </div>
+      <p class="hint">
+        Al crearla, la agrupación será responsable de los datos de sus músicos y socios, y Legato
+        los tratará como encargado según el
+        <NuxtLink to="/legal/dpa" target="_blank">contrato de encargo del tratamiento</NuxtLink>.
+      </p>
       <p v-if="createError" class="notice notice--danger" role="alert">
         <AppIcon name="alert" />{{ createError }}
       </p>

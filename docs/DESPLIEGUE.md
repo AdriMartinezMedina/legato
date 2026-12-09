@@ -90,6 +90,13 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_SECRET`                                                         | Firma de los enlaces de baja                                                            | se genera y guarda en la BD                |
 | `LEGATO_ENCRYPTION_KEY`                                                 | Clave AES-256 de los datos bancarios (ver §8)                                           | se genera y guarda en la BD                |
 | `LEGATO_ENCRYPTION_KEYS_OLD`                                            | Claves anteriores, separadas por comas, solo para descifrar tras una rotación           | —                                          |
+| `LEGATO_LEGAL_NAME`                                                     | Titular del servicio (aviso legal, privacidad y DPA)                                    | —                                          |
+| `LEGATO_LEGAL_NIF`                                                      | NIF/CIF del titular                                                                     | —                                          |
+| `LEGATO_LEGAL_ADDRESS`                                                  | Domicilio del titular                                                                   | —                                          |
+| `LEGATO_LEGAL_EMAIL`                                                    | Email de contacto para privacidad                                                       | —                                          |
+| `LEGATO_LEGAL_DPO_EMAIL`                                                | Email del delegado de protección de datos (opcional)                                    | —                                          |
+| `LEGATO_LEGAL_REGISTRY`                                                 | Inscripción registral (opcional)                                                        | —                                          |
+| `LEGATO_LEGAL_HOSTING`                                                  | Proveedor de alojamiento y país (se lista como subencargado)                            | —                                          |
 | `LEGATO_AUDIT_DAYS`                                                     | Días que se conserva el registro de actividad                                           | 730                                        |
 | `LEGATO_MAIL_FROM`                                                      | Remitente                                                                               | `Legato <no-reply@legato.local>`           |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                                             | sin facturación                            |
@@ -197,4 +204,5 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] Una sola instancia en ejecución
 - [ ] `npm run build && npm test` en verde antes de cada despliegue
 - [ ] Datos de seeds ausentes
+- [ ] `LEGATO_LEGAL_*` definidas (sin ellas el arranque avisa y las páginas legales lo advierten) y los textos de `/legal` revisados por un profesional
 - [ ] Aviso de privacidad/RGPD revisado (se tratan datos personales y bancarios); si cambian los textos, sube `LEGAL_VERSION` en `server/utils/legal.ts`

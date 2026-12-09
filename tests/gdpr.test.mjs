@@ -192,7 +192,10 @@ test('exportar mis datos: todo lo mío, nada de otros, y con contraseña', async
   await call(`/society/members/${socio.id}`, 'PATCH', { membershipId: mm.id })
 
   assert.equal((await exportData(me, 'mala')).status, 400)
-  assert.equal((await s.api('/api/account/privacy/export', { method: 'POST', body: {} })).status, 401)
+  assert.equal(
+    (await s.api('/api/account/privacy/export', { method: 'POST', body: {} })).status,
+    401,
+  )
   const r = await fetch(`${s.base}/api/account/privacy/export`, {
     method: 'POST',
     headers: { cookie: me.cookie, 'content-type': 'application/json' },
