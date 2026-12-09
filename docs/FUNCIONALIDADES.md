@@ -75,6 +75,10 @@ Alta pública limitada por IP (`LEGATO_JOIN_LIMIT`, 10/hora por defecto). No exp
 
 Limitaciones: la "IA" de colocación es una heurística; las apps nativas y el push FCM necesitan verificación en dispositivo real.
 
+## Cuentas
+
+- **Recuperar la contraseña** (`/forgot-password` → email → `/reset-password`): `POST /api/auth/forgot` responde siempre igual, exista o no el email, y está limitado por email y por IP (`LEGATO_RESET_LIMIT`). El enlace usa `LEGATO_BASE_URL`, caduca en 1 hora y sirve una sola vez; pedir otro invalida el anterior y en la BD solo se guarda el hash SHA-256 del token. `POST /api/auth/reset` cambia la contraseña, cierra todas las sesiones del usuario y abre una nueva.
+
 ## Datos de ejemplo
 
 Con el servidor en marcha (`npm run dev` o el build), ejecuta `npm run seed` (o `node scripts/seed.mjs https://tu-url`). Crea una banda con 14 músicos, ensayos y actuaciones, repertorio, comunicados, inventario, pagos y una sociedad musical completa (planes, 12 socios con mandato SEPA, cuotas, una remesa, junta y comunicado). Es idempotente: si ya existe, no hace nada.

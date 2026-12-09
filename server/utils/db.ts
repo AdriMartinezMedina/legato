@@ -315,6 +315,11 @@ export function useDb(): Db {
       mailing_id TEXT NOT NULL REFERENCES society_mailings(id) ON DELETE CASCADE,
       society_member_id TEXT NOT NULL REFERENCES society_members(id) ON DELETE CASCADE, PRIMARY KEY (mailing_id, society_member_id)
     );
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS ix_password_resets_user ON password_resets(user_id);
     CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `)
   for (const [table, col, def] of [

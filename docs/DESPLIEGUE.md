@@ -78,6 +78,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                              | 120                                        |
 | `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                                               | 10                                         |
 | `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                                       | 30                                         |
+| `LEGATO_RESET_LIMIT`                                                    | Emails de recuperación de contraseña/hora/email (×4 por IP)                             | 5                                          |
 | `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                                        | 10                                         |
 | `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                                     | activo                                     |
 | `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                                | desactivado                                |
