@@ -17,6 +17,7 @@
         </div>
         <slot />
       </div>
+      <LegalFooter />
     </div>
   </div>
 </template>

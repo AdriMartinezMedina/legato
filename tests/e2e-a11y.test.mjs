@@ -77,6 +77,11 @@ const pages = () => ({
     '/verify-email?token=x',
     '/confirm-email?token=x',
     '/parental-consent?token=x',
+    '/legal/aviso-legal',
+    '/legal/privacidad',
+    '/legal/cookies',
+    '/legal/terminos',
+    '/legal/dpa',
     `/s/${username}`,
   ],
   admin: [

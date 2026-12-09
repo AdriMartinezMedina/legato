@@ -10,7 +10,7 @@ export const LEGAL_VERSION = '2026-12'
 /** Edad mínima para consentir el tratamiento de datos sin autorización parental (art. 7 LOPDGDD). */
 export const CONSENT_AGE = 14
 
-export type ConsentKind = 'terms' | 'privacy' | 'parental'
+export type ConsentKind = 'terms' | 'privacy' | 'parental' | 'dpa'
 
 export function recordConsent(
   event: H3Event | null,
@@ -126,3 +126,88 @@ export const accountFlags = (userId: string) => ({
   emailVerified: isEmailVerified(userId),
   parentalConsentPending: parentalConsentPending(userId),
 })
+
+// ---------- Textos legales: titular, plazos y subencargados ----------
+
+/** Plazos de conservación que aplica `purgeExpired()` y que publica la política de privacidad. */
+export const RETENTION = {
+  sessionDays: 30,
+  notificationsDays: 365,
+  emailLogDays: 90,
+  pushLogDays: 30,
+} as const
+
+const env = (k: string) => process.env[k]?.trim() || null
+const smtpHost = () => {
+  try {
+    return new URL(process.env.LEGATO_SMTP_URL || '').hostname || null
+  } catch {
+    return null
+  }
+}
+
+/** Datos del titular del servicio (LSSI art. 10 y RGPD art. 13), configurables por entorno. */
+export function legalOperator() {
+  const o = {
+    name: env('LEGATO_LEGAL_NAME'),
+    nif: env('LEGATO_LEGAL_NIF'),
+    address: env('LEGATO_LEGAL_ADDRESS'),
+    email: env('LEGATO_LEGAL_EMAIL'),
+    dpoEmail: env('LEGATO_LEGAL_DPO_EMAIL'),
+    registry: env('LEGATO_LEGAL_REGISTRY'),
+    hosting: env('LEGATO_LEGAL_HOSTING'),
+  }
+  return { ...o, configured: !!(o.name && o.nif && o.address && o.email) }
+}
+
+/**
+ * Subencargados reales de esta instalación, según lo que esté configurado: la política de
+ * privacidad y el DPA los listan sin que haya que mantener la lista a mano.
+ */
+export function subprocessors() {
+  const out: { name: string; purpose: string; location: string }[] = []
+  const hosting = env('LEGATO_LEGAL_HOSTING')
+  if (hosting)
+    out.push({
+      name: hosting,
+      purpose: 'Alojamiento del servidor y la base de datos',
+      location: '—',
+    })
+  const t = (process.env.LEGATO_MAIL_TRANSPORT || '').toLowerCase()
+  const mail: Record<string, { name: string; location: string }> = {
+    resend: { name: 'Resend, Inc.', location: 'EE. UU. (cláusulas contractuales tipo)' },
+    postmark: {
+      name: 'Postmark (ActiveCampaign, LLC)',
+      location: 'EE. UU. (cláusulas contractuales tipo)',
+    },
+    smtp: { name: smtpHost() ?? 'Servidor SMTP', location: '—' },
+    webhook: { name: 'Servicio de envío configurado (webhook)', location: '—' },
+  }
+  if (mail[t]) out.push({ ...mail[t], purpose: 'Envío de emails (avisos, cuenta y comunicados)' })
+  if (process.env.STRIPE_SECRET_KEY)
+    out.push({
+      name: 'Stripe Payments Europe, Ltd.',
+      purpose: 'Cobro de las suscripciones de las agrupaciones',
+      location: 'Irlanda (UE)',
+    })
+  if (process.env.LEGATO_FCM_SERVICE_ACCOUNT)
+    out.push({
+      name: 'Google Firebase Cloud Messaging',
+      purpose: 'Notificaciones push en las apps de Android e iOS',
+      location: 'EE. UU. (Data Privacy Framework)',
+    })
+  if (process.env.LEGATO_AI_URL) {
+    let host = 'proveedor de IA'
+    try {
+      host = new URL(process.env.LEGATO_AI_URL).host
+    } catch {
+      // URL mal escrita: se muestra el nombre genérico
+    }
+    out.push({
+      name: host,
+      purpose: 'Clasificar partituras por instrumento (solo el texto de la partitura)',
+      location: '—',
+    })
+  }
+  return out
+}

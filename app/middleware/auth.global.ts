@@ -11,6 +11,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     to.path === '/verify-email' ||
     to.path === '/confirm-email' ||
     to.path === '/parental-consent' ||
+    to.path.startsWith('/legal') ||
     to.path.startsWith('/s/')
   if (!user.value && !isPublic) return navigateTo({ path: '/login', query: { next: to.fullPath } })
   if (user.value && (to.path === '/login' || to.path === '/register')) return navigateTo('/')

@@ -9,7 +9,10 @@ export default defineEventHandler(async (event) => {
   const { password } = await parseBody(event, z.object({ password: z.string().min(1).max(200) }))
   requireCurrentPassword(user, password)
   if (!allow(`export:${user.id}`, 5, 3600_000))
-    throw createError({ statusCode: 429, statusMessage: 'Demasiadas exportaciones. Espera una hora' })
+    throw createError({
+      statusCode: 429,
+      statusMessage: 'Demasiadas exportaciones. Espera una hora',
+    })
   const data = exportUserData(user.id)!
   setHeaders(event, {
     'content-type': 'application/json; charset=utf-8',
