@@ -54,10 +54,10 @@ const scope = ref(q.scope?.includes('write') ? WRITE : READ)
 const invalid =
   q.response_type !== 'code' || q.code_challenge_method !== 'S256' || !q.code_challenge
 if (invalid) error.value = 'Petición no válida: se requiere response_type=code y PKCE S256.'
-const { data: client, error: fetchError } = await useFetch<any>('/api/oauth/client', {
+const { data: client, error: fetchError } = await useFetch('/api/oauth/client', {
   headers,
   query: { client_id: q.client_id, redirect_uri: q.redirect_uri },
-  transform: (r: any) => r.data,
+  transform: (r: Api<{ name: string }>) => r.data,
   immediate: !invalid,
 })
 if (fetchError.value) error.value = 'Cliente o redirect_uri no registrados.'
@@ -65,7 +65,7 @@ if (fetchError.value) error.value = 'Cliente o redirect_uri no registrados.'
 async function decide(approve: boolean) {
   busy.value = true
   try {
-    const r = await $fetch<any>('/api/oauth/consent', {
+    const r = await $fetch<{ redirect: string }>('/api/oauth/consent', {
       method: 'POST',
       body: {
         client_id: q.client_id,

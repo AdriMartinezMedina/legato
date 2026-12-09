@@ -48,7 +48,7 @@ onMounted(async () => {
     return
   }
   try {
-    const r = await $fetch<any>('/api/auth/parental-consent', {
+    const r = await $fetch<Api<{ name: string }>>('/api/auth/parental-consent', {
       method: 'POST',
       body: { token, preview: true },
     })

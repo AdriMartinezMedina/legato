@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<AppNotification[], { unread: number }> => {
   const u = requireUser(event)
   const q = getQuery(event)
   const unreadOnly = q.unread === 'true'

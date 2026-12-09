@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<AccountPreferences> => {
   const u = requireUser(event)
   const row = one(
     'SELECT notify_email, notify_push, notify_prefs, ical_token FROM users WHERE id = ?',

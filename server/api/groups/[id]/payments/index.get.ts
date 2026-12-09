@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<Payment[]> => {
   const m = requireMember(event)
   const canAll =
     m.role === 'admin' &&

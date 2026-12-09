@@ -36,6 +36,7 @@ server/                   Backend (Nitro)
     apiauth.ts, oauth.ts  API keys, tokens OAuth, rate limit e idempotencia de la API v1
     schemas.ts            Esquemas Zod de entrada
     events.ts, society.ts, billing.ts, notify.ts, push.ts, scoreclassify.ts ...
+shared/types/api.ts       Contrato de la API interna: tipos de las respuestas, usados por server/ y app/
 public/                   Manifest, iconos y service worker (sw.js)
 scripts/                  seed.mjs (datos de ejemplo), demo-start.mjs (demo en Vercel)
 tests/                    node:test + Playwright, cada archivo arranca su servidor con su propia BD
@@ -64,6 +65,7 @@ docs/                     Esta documentación
 - **Datos sensibles.** IBAN validados (mod-97) y enmascarados en la API; solo aparecen completos en el XML SEPA. En la BD, los IBAN y el XML de las remesas van cifrados con AES-256-GCM (`server/utils/fieldcrypto.ts`); los datos antiguos en claro se cifran solos al arrancar.
 - **Auditoría.** `server/utils/audit.ts` escribe en `audit_log` desde cada handler que cambia pagos, sociedad, permisos o borra datos (`audit(event, {...})`, con el diff antes/después y las claves sensibles enmascaradas). Solo hay lectura (`GET /api/groups/:id/audit`, propietarios); la purga va en `purgeExpired()`.
 - **RGPD.** `server/utils/gdpr.ts` reúne la exportación (`exportUserData`) y el borrado (`deletionPlan`, `deleteAccount`). Al borrar, primero se anonimizan las `memberships` (`user_id = NULL`, «Exmiembro»), porque su clave a `users` es `ON DELETE CASCADE` y se llevaría el historial de las agrupaciones. Los consentimientos y la autorización parental están en `server/utils/legal.ts`.
+- **Tipos compartidos.** `shared/types/api.ts` describe las respuestas de la API interna (`Api<T>` = `{ data: T }`, `GroupDetail`, `EventDetail`, `Socio`...). Nuxt lo auto-importa en `app/` y en `server/`. Los handlers `GET` declaran su tipo de retorno (`defineEventHandler((event): Api<Piece[]> => ...)`), así que si el servidor cambia una respuesta, `npm run typecheck` señala las páginas afectadas. En la app no se permite `any` (ESLint lo trata como error en `app/**` y `shared/**`); en el servidor queda como aviso para las filas de SQLite.
 - **CSP.** Las páginas llevan `script-src 'self' 'nonce-…'` con un nonce nuevo por petición: el middleware lo genera y `server/plugins/csp.ts` lo añade a los `<script>` que escribe Nuxt (hook `render:html`). Sin `unsafe-inline` ni `eval` en scripts. Los estilos admiten `unsafe-inline` por el CSS crítico incrustado y los atributos `style` de Vue. También se fijan `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'` y `form-action 'self'`. La API responde con `default-src 'none'; sandbox`. En desarrollo (Vite) no se aplica.
 
 ## Tests
@@ -74,7 +76,7 @@ un Stripe simulado, push, sociedad musical y e2e responsive con Playwright.
 
 ## Deuda técnica conocida
 
-- Muchas respuestas de la API se tipan como `any` en el cliente (ESLint lo marca como _warning_). Objetivo: tipos
-  compartidos entre `server/` y `app/`.
+- Las filas de SQLite se leen sin esquema (`all<any>`), así que en `server/` quedan `any` (ESLint lo marca como
+  _warning_). Los tipos de `shared/types/api.ts` cubren la frontera con la app, no el acceso a la BD.
 - Textos de la interfaz en español y en el código (sin i18n).
 - Ver el plan completo en [ROADMAP.md](./ROADMAP.md).

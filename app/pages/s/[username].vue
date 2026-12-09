@@ -89,7 +89,9 @@
 
 <script setup lang="ts">
 const username = useRoute().params.username as string
-const { data, error: fetchError } = await useFetch<any>(`/api/public/societies/${username}`)
+const { data, error: fetchError } = await useFetch<Api<PublicSociety>>(
+  `/api/public/societies/${username}`,
+)
 const info = computed(() => data.value?.data)
 const error = ref(fetchError.value ? 'Esta sociedad no admite altas online.' : '')
 const done = ref(false)
@@ -105,8 +107,9 @@ const f = reactive({
 })
 async function send() {
   error.value = ''
-  const body: any = { ...f }
-  for (const k of ['phone', 'nif', 'address', 'planId', 'iban']) if (!body[k]) delete body[k]
+  const body: Partial<typeof f> = { ...f }
+  for (const k of ['phone', 'nif', 'address', 'planId', 'iban'] as const)
+    if (!body[k]) delete body[k]
   try {
     await $fetch(`/api/public/societies/${username}/join`, { method: 'POST', body })
     done.value = true

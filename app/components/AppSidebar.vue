@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ group: any | null }>()
+const props = defineProps<{ group: GroupDetail | null }>()
 const route = useRoute()
 const { user, logout } = useAuth()
 const { unread } = useNotifications()

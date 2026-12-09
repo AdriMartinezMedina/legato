@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<GroupOffer[]> => {
   const m = requirePermission(event, 'Offers')
   const rows = all(
     `

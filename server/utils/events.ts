@@ -115,8 +115,8 @@ export function createEvents(m: Member, b: EventInput, dryRun = false) {
         title: `${dates.length > 1 ? 'Nueva serie' : 'Nuevo evento'}: ${b.title}`,
         body:
           dates.length > 1
-            ? `${dates.length} fechas desde ${dates[0].slice(0, 16).replace('T', ' ')}`
-            : dates[0].slice(0, 16).replace('T', ' '),
+            ? `${dates.length} fechas desde ${dates[0]!.slice(0, 16).replace('T', ' ')}`
+            : dates[0]!.slice(0, 16).replace('T', ' '),
         link: `/groups/${m.group_id}/events/${ids[0]}`,
       },
       m.user_id,

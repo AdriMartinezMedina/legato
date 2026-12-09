@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
     })
   if (rows.length - 1 > 2000)
     throw createError({ statusCode: 400, statusMessage: 'Máximo 2000 filas por importación' })
-  const cols = rows[0].map((h) => ALIAS[norm(h)] ?? null)
+  const cols = rows[0]!.map((h) => ALIAS[norm(h)] ?? null)
   if (!cols.includes('name') || !cols.includes('email'))
     throw createError({ statusCode: 400, statusMessage: 'Faltan las columnas nombre y email' })
 

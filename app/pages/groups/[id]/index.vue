@@ -43,7 +43,7 @@
           v-else
           :model-value="next.myForecast"
           :label="`Mi respuesta a ${next.title}`"
-          @choose="(v) => answer(next, v)"
+          @choose="(v) => next && answer(next, v)"
         />
       </div>
     </section>
@@ -241,18 +241,20 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const { ask, toast } = useUi()
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/events`, { headers })
-const events = computed(() => data.value?.data as any[])
+const { data, refresh } = await useFetch<Api<EventListItem[]>>(`/api/groups/${id}/events`, {
+  headers,
+})
+const events = computed(() => data.value?.data)
 // Próximo evento: el primero no cancelado que aún no ha empezado
 const now = Date.now()
 const next = computed(() => events.value?.find((e) => !e.cancelledAt && +toDate(e.startsAt) >= now))
 const months = computed(() => {
-  const out: { key: string; label: string; items: any[] }[] = []
+  const out: { key: string; label: string; items: EventListItem[] }[] = []
   for (const e of events.value ?? []) {
     if (e === next.value) continue
     const key = e.startsAt.slice(0, 7)
@@ -262,16 +264,18 @@ const months = computed(() => {
   }
   return out
 })
-const total = (e: any) => e.confirmed + e.declined + e.pending || 1
-const pct = (e: any, k: 'confirmed' | 'declined') => `${(e[k] / total(e)) * 100}%`
-const countsLabel = (e: any) =>
+const total = (e: EventListItem) => e.confirmed + e.declined + e.pending || 1
+const pct = (e: EventListItem, k: 'confirmed' | 'declined') => `${(e[k] / total(e)) * 100}%`
+const countsLabel = (e: EventListItem) =>
   `${e.confirmed} van, ${e.declined} no van, ${e.pending} sin responder`
 
 const showForm = ref(false),
   error = ref('')
 const form = reactive({ type: 'practice', title: '', startsAt: '', endsAt: '', locality: '' })
 const repeat = reactive({ frequency: '', until: '' })
-const questions = ref<any[]>([])
+const questions = ref<
+  { block: string; title: string; options: string; multiselect: boolean; allowNotes: boolean }[]
+>([])
 const withSeconds = (s: string) => (s.length === 16 ? s + ':00' : s)
 function openForm() {
   error.value = ''
@@ -280,7 +284,11 @@ function openForm() {
 
 async function create() {
   error.value = ''
-  const body: any = { type: form.type, title: form.title, startsAt: withSeconds(form.startsAt) }
+  const body: Record<string, unknown> = {
+    type: form.type,
+    title: form.title,
+    startsAt: withSeconds(form.startsAt),
+  }
   if (form.endsAt) body.endsAt = withSeconds(form.endsAt)
   if (form.locality) body.locality = form.locality
   if (repeat.frequency)
@@ -309,7 +317,10 @@ async function create() {
   }
 }
 
-async function rsvp(e: any, body: any) {
+async function rsvp(
+  e: EventListItem,
+  body: { forecast: 'confirmed' | 'declined'; declineReason?: string },
+) {
   try {
     await $fetch(`/api/groups/${id}/events/${e.id}/rsvp`, { method: 'PUT', body })
     await refresh()
@@ -317,7 +328,7 @@ async function rsvp(e: any, body: any) {
     toast(errorMessage(err), true)
   }
 }
-async function answer(e: any, v: 'confirmed' | 'declined') {
+async function answer(e: EventListItem, v: 'confirmed' | 'declined') {
   if (v === 'confirmed') return rsvp(e, { forecast: 'confirmed' })
   const reason = await ask({
     title: 'No voy',

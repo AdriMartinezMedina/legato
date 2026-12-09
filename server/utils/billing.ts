@@ -71,20 +71,21 @@ export function billingState(groupId: string, now = Date.now(), extra = 0) {
   const needsPlan = members > FREE_LIMIT
   const covered =
     !needsPlan || inTrial || (subscribed && (sub.tier_max == null || members <= sub.tier_max))
+  const plan: BillingPlan =
+    !needsPlan && !subscribed
+      ? 'free'
+      : subscribed
+        ? 'active'
+        : inTrial
+          ? 'trial'
+          : sub?.status === 'past_due'
+            ? 'past_due'
+            : 'unpaid'
   return {
     members,
     needsPlan,
     covered,
-    plan:
-      !needsPlan && !subscribed
-        ? 'free'
-        : subscribed
-          ? 'active'
-          : inTrial
-            ? 'trial'
-            : sub?.status === 'past_due'
-              ? 'past_due'
-              : 'unpaid',
+    plan,
     tierMax: sub?.tier_max ?? null,
     interval: sub?.interval ?? null,
     trialEndsAt: sub?.trial_ends_at ?? null,

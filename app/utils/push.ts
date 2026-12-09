@@ -2,9 +2,27 @@
 const LS_TOKEN = 'legato.pushToken'
 const LS_ON = 'legato.pushEnabled'
 
-const cap = () => (typeof window !== 'undefined' ? (window as any).Capacitor : undefined)
+/** Lo que usamos de @capacitor-firebase/messaging (el plugin solo existe en las apps nativas). */
+interface FirebaseMessagingPlugin {
+  requestPermissions(): Promise<{ receive: string }>
+  getToken(): Promise<{ token: string }>
+  deleteToken?(): Promise<void>
+  addListener(
+    event: 'notificationActionPerformed',
+    cb: (a: { notification?: { data?: { link?: unknown } } }) => void,
+  ): unknown
+}
+interface CapacitorGlobal {
+  isNativePlatform?(): boolean
+  getPlatform(): string
+  Plugins?: { FirebaseMessaging?: FirebaseMessagingPlugin }
+}
+const cap = () =>
+  typeof window !== 'undefined'
+    ? (window as Window & { Capacitor?: CapacitorGlobal }).Capacitor
+    : undefined
 const nativePlugin = () =>
-  cap()?.isNativePlatform?.() ? cap().Plugins?.FirebaseMessaging : undefined
+  cap()?.isNativePlatform?.() ? cap()?.Plugins?.FirebaseMessaging : undefined
 
 export const pushSupported = () => {
   if (typeof window === 'undefined') return false
@@ -22,6 +40,7 @@ function keyToBytes(b64: string) {
 
 async function nativeRegister(): Promise<string> {
   const P = nativePlugin()
+  if (!P) throw new Error('Notificaciones nativas no disponibles')
   const perm = await P.requestPermissions()
   if (perm.receive !== 'granted') throw new Error('Has denegado el permiso de notificaciones')
   const { token } = await P.getToken()
@@ -35,14 +54,14 @@ export async function enablePush() {
     const token = await nativeRegister()
     await $fetch('/api/push/subscribe', {
       method: 'POST',
-      body: { kind: 'fcm', token, platform: cap().getPlatform() === 'ios' ? 'ios' : 'android' },
+      body: { kind: 'fcm', token, platform: cap()?.getPlatform() === 'ios' ? 'ios' : 'android' },
     })
     localStorage.setItem(LS_TOKEN, token)
   } else {
     if ((await Notification.requestPermission()) !== 'granted')
       throw new Error('Has denegado el permiso de notificaciones')
     const reg = await navigator.serviceWorker.ready
-    const { data } = await $fetch<any>('/api/push/config')
+    const { data } = await $fetch<Api<{ vapidPublicKey: string }>>('/api/push/config')
     const sub =
       (await reg.pushManager.getSubscription()) ??
       (await reg.pushManager.subscribe({
@@ -65,7 +84,7 @@ export async function disablePush() {
       if (token)
         await $fetch('/api/push/unsubscribe', { method: 'POST', body: { endpoint: token } })
       localStorage.removeItem(LS_TOKEN)
-      await nativePlugin().deleteToken?.()
+      await nativePlugin()?.deleteToken?.()
     } else if (pushSupported()) {
       const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
       if (sub) {
@@ -89,7 +108,7 @@ export async function pushEnabledHere() {
 export function initNativePush(navigate: (link: string) => void) {
   const P = nativePlugin()
   if (!P) return
-  P.addListener('notificationActionPerformed', (a: any) => {
+  P.addListener('notificationActionPerformed', (a) => {
     const link = a?.notification?.data?.link
     if (typeof link === 'string' && link.startsWith('/')) navigate(link)
   })

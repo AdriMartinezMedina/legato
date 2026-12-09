@@ -67,8 +67,8 @@ _Objetivo: poder lanzar sin vergüenza ni riesgo._
 **8.1 Repositorio y CI (S, P0)**
 
 - [x] `git init`, `.gitignore` (`data/`, `.output/`, `*.log`, `.env`) y primer commit.
-- [x] GitHub Actions: `npm ci`, lint, `npm run build` y `npm test` en cada push y PR (pendiente: `nuxt typecheck`).
-- [x] ESLint (`@nuxt/eslint`) y Prettier. Pendiente: `typescript.strict` sin `any` y Dependabot.
+- [x] GitHub Actions: `npm ci`, lint, `nuxt typecheck`, `npm run build` y `npm test` en cada push y PR.
+- [x] ESLint (`@nuxt/eslint`) y Prettier. Tipos compartidos server/app (`shared/types/api.ts`) y sin `any` en la app. Pendiente: Dependabot.
 
 **8.2 Cuentas (M, P0)**
 

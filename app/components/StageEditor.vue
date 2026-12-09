@@ -115,20 +115,20 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ groupId: string; eventId: string; players: any[] }>()
+const props = defineProps<{ groupId: string; eventId: string; players: EventPlayer[] }>()
 const { ask } = useUi()
-const kind = ref<'auditorium' | 'parade'>('auditorium')
+const kind = ref<StageKind>('auditorium')
 const pos = reactive<Record<string, { x: number; y: number }>>({})
 const layoutId = ref(''),
   msg = ref(''),
   msgErr = ref(false),
   newName = ref('')
 const stageEl = ref<HTMLElement>()
-const { data: layoutsRes, refresh: refreshLayouts } = await useFetch<any>(
+const { data: layoutsRes, refresh: refreshLayouts } = await useFetch<Api<StageLayout[]>>(
   `/api/groups/${props.groupId}/layouts`,
   { headers: useRequestHeaders(['cookie']) },
 )
-const layouts = computed(() => (layoutsRes.value?.data as any[]) ?? [])
+const layouts = computed(() => layoutsRes.value?.data ?? [])
 
 const convened = computed(() => props.players.filter((p) => p.forecast !== 'declined'))
 const placed = computed(() => convened.value.filter((p) => pos[p.id]))
@@ -143,12 +143,12 @@ const families = computed(() => {
   return [...seen].map(([name, color]) => ({ name, color }))
 })
 
-function setPositions(list: { membershipId: string; x: number; y: number }[]) {
+function setPositions(list: StagePosition[]) {
   for (const k of Object.keys(pos)) delete pos[k]
   for (const p of list) pos[p.membershipId] = { x: p.x, y: p.y }
 }
 async function propose() {
-  const r = await $fetch<any>(
+  const r = await $fetch<Api<{ kind: StageKind; positions: StagePosition[] }>>(
     `/api/groups/${props.groupId}/events/${props.eventId}/stage-proposal`,
     { query: { kind: kind.value } },
   )
@@ -199,7 +199,7 @@ async function save(update: boolean) {
         body: { kind: kind.value, positions },
       })
     } else {
-      const r = await $fetch<any>(`/api/groups/${props.groupId}/layouts`, {
+      const r = await $fetch<Api<Created>>(`/api/groups/${props.groupId}/layouts`, {
         method: 'POST',
         body: { name: newName.value.trim(), kind: kind.value, positions },
       })

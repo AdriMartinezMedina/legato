@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<BillingInfo> => {
   const m = requireOwner(event)
   const state = billingState(m.group_id)
   const refs = all('SELECT status FROM referrals WHERE referrer_group_id = ?', m.group_id)

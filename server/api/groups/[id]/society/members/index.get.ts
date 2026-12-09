@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<Socio[]> => {
   const m = requirePermission(event, 'Society')
   const q = getQuery(event)
   const where = ['sm.group_id = ?']

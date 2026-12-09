@@ -96,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const headers = useRequestHeaders(['cookie'])
 const AREAS = {
@@ -107,7 +107,7 @@ const AREAS = {
 } as const
 
 const filters = reactive({ area: '', actor: '', from: '', to: '' })
-const entries = ref<any[]>([])
+const entries = ref<AuditEntryView[]>([])
 const actors = ref<{ id: string; name: string }[]>([])
 const nextCursor = ref<string | null>(null)
 const loading = ref(false)
@@ -123,7 +123,9 @@ async function load(more = false) {
   loading.value = true
   error.value = ''
   try {
-    const r = await $fetch<any>(`/api/groups/${id}/audit`, {
+    const r = await $fetch<
+      Api<AuditEntryView[], { actors: { id: string; name: string }[]; nextCursor: string | null }>
+    >(`/api/groups/${id}/audit`, {
       headers,
       query: { ...query.value, cursor: more ? nextCursor.value : undefined },
     })
@@ -139,7 +141,7 @@ async function load(more = false) {
 await load()
 watch(filters, () => load())
 
-const diffKeys = (e: any) => [
+const diffKeys = (e: AuditEntryView) => [
   ...new Set([...Object.keys(e.before ?? {}), ...Object.keys(e.after ?? {})]),
 ]
 const show = (v: unknown) =>

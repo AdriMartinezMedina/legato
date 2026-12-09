@@ -10,13 +10,6 @@ export const ANON_NAME = 'Exmiembro'
 
 const ownerSql = `m.role = 'admin' AND (m.permissions = '[]' OR m.permissions LIKE '%"Owner"%')`
 
-export interface DeletionPlan {
-  /** Agrupaciones que impiden el borrado hasta que se resuelva el motivo. */
-  blockers: { groupId: string; name: string; reason: string }[]
-  /** Agrupaciones en las que solo queda esta persona: se borran con la cuenta. */
-  groupsToDelete: { groupId: string; name: string; hasSociety: boolean }[]
-}
-
 export function deletionPlan(userId: string): DeletionPlan {
   const plan: DeletionPlan = { blockers: [], groupsToDelete: [] }
   const owned = all<{ group_id: string; name: string }>(

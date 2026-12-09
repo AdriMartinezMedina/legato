@@ -117,8 +117,8 @@
 
 <script setup lang="ts">
 const headers = useRequestHeaders(['cookie'])
-const { data } = await useFetch<any>('/api/me/societies', { headers })
-const list = computed<any[]>(() => data.value?.data ?? [])
+const { data } = await useFetch<Api<MySociety[]>>('/api/me/societies', { headers })
+const list = computed(() => data.value?.data ?? [])
 </script>
 
 <style scoped>

@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<SocietySettings> => {
   const m = requirePermission(event, 'Society')
   const s = one('SELECT * FROM society_settings WHERE group_id = ?', m.group_id)
   return {

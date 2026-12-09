@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ members: any[] }>()
+defineProps<{ members: GroupMember[] }>()
 const model = defineModel<{ type: string; concept: string; amount: number; membershipId: string }>({
   required: true,
 })

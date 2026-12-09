@@ -84,22 +84,20 @@
 
 <script setup lang="ts">
 const headers = useRequestHeaders(['cookie'])
-const { data: res } = await useFetch<any>('/api/groups', { headers })
-const adminGroups = computed(() =>
-  ((res.value?.data as any[]) ?? []).filter((g) => g.role === 'admin'),
-)
+const { data: res } = await useFetch<Api<GroupListItem[]>>('/api/groups', { headers })
+const adminGroups = computed(() => (res.value?.data ?? []).filter((g) => g.role === 'admin'))
 const selected = ref<string>(adminGroups.value[0]?.id ?? '')
 const { data: prog } = await useAsyncData(
   'onboarding',
   () =>
     selected.value
-      ? $fetch<any>(`/api/groups/${selected.value}/onboarding`, { headers })
+      ? $fetch<Api<OnboardingInfo>>(`/api/groups/${selected.value}/onboarding`, { headers })
       : Promise.resolve(null),
   { watch: [selected] },
 )
 const progress = computed(() => prog.value?.data)
 const doneByKey = computed(() =>
-  Object.fromEntries((progress.value?.steps ?? []).map((s: any) => [s.key, s.done])),
+  Object.fromEntries((progress.value?.steps ?? []).map((s) => [s.key, s.done])),
 )
 const steps = computed(() =>
   ONBOARDING_STEPS.map((s) => ({ ...s, done: !!doneByKey.value[s.key] })),

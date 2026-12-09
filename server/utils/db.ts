@@ -21,10 +21,14 @@ let db: Db | undefined
 export const isRemoteDb = (target: string) => /^(libsql|https?|wss?):\/\//.test(target)
 
 function open(target: string): Db {
-  if (isRemoteDb(target))
-    return new LibsqlDatabase(target, {
-      authToken: process.env.LEGATO_DB_TOKEN || process.env.TURSO_AUTH_TOKEN,
-    }) as unknown as Db
+  if (isRemoteDb(target)) {
+    // libsql acepta authToken para BD remotas aunque sus tipos no lo declaren
+    const options = { authToken: process.env.LEGATO_DB_TOKEN || process.env.TURSO_AUTH_TOKEN }
+    return new LibsqlDatabase(
+      target,
+      options as ConstructorParameters<typeof LibsqlDatabase>[1],
+    ) as unknown as Db
+  }
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true })
   const local = new DatabaseSync(target)
   local.exec('PRAGMA journal_mode = WAL')

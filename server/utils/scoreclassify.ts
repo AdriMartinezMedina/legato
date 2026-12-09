@@ -86,12 +86,13 @@ function score(text: string) {
 
 function best(scores: Map<string, number>) {
   const ranked = [...scores.entries()].sort((a, b) => b[1] - a[1])
-  if (!ranked.length) return null
+  const top = ranked[0]
+  if (!top) return null
   const total = ranked.reduce((a, [, v]) => a + v, 0)
   return {
-    id: ranked[0][0],
-    share: ranked[0][1] / total,
-    margin: ranked[0][1] - (ranked[1]?.[1] ?? 0),
+    id: top[0],
+    share: top[1] / total,
+    margin: top[1] - (ranked[1]?.[1] ?? 0),
   }
 }
 

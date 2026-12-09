@@ -110,8 +110,8 @@
 
 <script setup lang="ts">
 const headers = useRequestHeaders(['cookie'])
-const { data: res } = await useFetch<any>('/api/groups', { headers })
-const groups = computed(() => res.value?.data as any[])
+const { data: res } = await useFetch<Api<GroupListItem[]>>('/api/groups', { headers })
+const groups = computed(() => res.value?.data)
 const form = reactive({ displayName: '', musicStyle: '', locality: '', referralCode: '' })
 const code = ref(''),
   createError = ref(''),
@@ -123,7 +123,7 @@ async function create() {
   createError.value = ''
   try {
     const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v))
-    const r = await $fetch<any>('/api/groups', { method: 'POST', body })
+    const r = await $fetch<Api<{ id: string }>>('/api/groups', { method: 'POST', body })
     await navigateTo(`/groups/${r.data.id}`)
   } catch (e) {
     createError.value = errorMessage(e)
@@ -132,7 +132,7 @@ async function create() {
 async function join() {
   joinError.value = ''
   try {
-    const r = await $fetch<any>('/api/groups/join', {
+    const r = await $fetch<Api<{ groupId: string }>>('/api/groups/join', {
       method: 'POST',
       body: { code: code.value.trim() },
     })

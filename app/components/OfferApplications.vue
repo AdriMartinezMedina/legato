@@ -26,8 +26,8 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ apps: any[]; loading?: boolean }>()
-const emit = defineEmits<{ mark: [app: any, status: string] }>()
+defineProps<{ apps: OfferApplication[]; loading?: boolean }>()
+const emit = defineEmits<{ mark: [app: OfferApplication, status: string] }>()
 </script>
 
 <style scoped>

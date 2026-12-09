@@ -81,7 +81,7 @@
       v-if="!isDesktop"
       :open="!!open"
       :title="open?.title ?? ''"
-      :description="open?.composer"
+      :description="open?.composer ?? undefined"
       size="full"
       @update:open="(v) => !v && (open = null)"
     >
@@ -115,19 +115,19 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ group: any }>()
+defineProps<{ group: GroupDetail }>()
 const id = useRoute().params.id as string
 const isAdmin = inject<Ref<boolean>>('isAdmin', ref(false))
 const headers = useRequestHeaders(['cookie'])
-const { data, refresh } = await useFetch<any>(`/api/groups/${id}/repertoire`, { headers })
-const { data: ins } = await useFetch<any>('/api/instruments')
-const pieces = computed(() => data.value?.data as any[])
-const instruments = computed(() => (ins.value?.data as any[]) ?? [])
+const { data, refresh } = await useFetch<Api<Piece[]>>(`/api/groups/${id}/repertoire`, { headers })
+const { data: ins } = await useFetch<Api<Instrument[]>>('/api/instruments')
+const pieces = computed(() => data.value?.data)
+const instruments = computed(() => ins.value?.data ?? [])
 const title = ref(''),
   composer = ref(''),
   error = ref(''),
   addOpen = ref(false),
-  open = ref<any>(null)
+  open = ref<Piece | null>(null)
 
 // En escritorio las partituras se abren en un panel lateral; en tablet y móvil, en una hoja
 const isDesktop = useIsDesktop()
@@ -146,7 +146,7 @@ async function add() {
     error.value = errorMessage(e)
   }
 }
-function toggle(p: any) {
+function toggle(p: Piece) {
   open.value = open.value?.id === p.id ? null : p
 }
 </script>

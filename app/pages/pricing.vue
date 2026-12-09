@@ -51,12 +51,14 @@
           </template>
           <template v-else>
             <p class="overline">Hasta {{ q.tierMax }} miembros</p>
-            <p class="price__value">{{ eur(q.yearly) }}<span class="price__unit">/año</span></p>
-            <p class="muted">
-              ≈ {{ eur(q.monthlyEquivalent) }}/mes · 2 meses gratis frente al pago mensual
+            <p class="price__value">
+              {{ eur(q.yearly ?? 0) }}<span class="price__unit">/año</span>
             </p>
             <p class="muted">
-              O {{ eur(q.monthly) }}/mes. Impuestos aparte. Prueba de {{ p.trialDays }} días.
+              ≈ {{ eur(q.monthlyEquivalent ?? 0) }}/mes · 2 meses gratis frente al pago mensual
+            </p>
+            <p class="muted">
+              O {{ eur(q.monthly ?? 0) }}/mes. Impuestos aparte. Prueba de {{ p.trialDays }} días.
             </p>
           </template>
         </div>
@@ -108,12 +110,12 @@
 <script setup lang="ts">
 const { user } = useAuth()
 const members = ref(30)
-const { data } = await useFetch<any>('/api/pricing')
-const p = computed(() => data.value.data)
-const q = computed<any>(() => {
+const { data } = await useFetch<Api<PricingInfo>>('/api/pricing')
+const p = computed(() => data.value!.data)
+const q = computed<Partial<PriceQuote>>(() => {
   const n = Math.max(0, Math.floor(Number(members.value) || 0))
   if (n <= p.value.freeLimit) return { free: true }
-  const t = p.value.tiers.find((x: any) => n <= x.upTo)
+  const t = p.value.tiers.find((x) => n <= x.upTo)
   return t
     ? {
         free: false,
