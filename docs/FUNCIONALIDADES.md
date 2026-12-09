@@ -78,6 +78,7 @@ Limitaciones: la "IA" de colocación es una heurística; las apps nativas y el p
 ## Cuentas
 
 - **Recuperar la contraseña** (`/forgot-password` → email → `/reset-password`): `POST /api/auth/forgot` responde siempre igual, exista o no el email, y está limitado por email y por IP (`LEGATO_RESET_LIMIT`). El enlace usa `LEGATO_BASE_URL`, caduca en 1 hora y sirve una sola vez; pedir otro invalida el anterior y en la BD solo se guarda el hash SHA-256 del token. `POST /api/auth/reset` cambia la contraseña, cierra todas las sesiones del usuario y abre una nueva.
+- **Verificación del email**: al registrarse llega un enlace (`/verify-email`, válido 3 días, firmado con `LEGATO_SECRET` y ligado al email, así que deja de valer si este cambia). Sin verificar no se puede crear una agrupación (403 con `code: email_unverified`) ni se reciben avisos por email; sí se puede entrar, unirse con código y ver los avisos en la app. Un aviso arriba permite reenviar el enlace (3 por hora). Restablecer la contraseña por email también verifica. Solo se exige con un transporte de email configurado (en desarrollo y en la demo no hay forma de recibirlo); las cuentas anteriores se dieron por verificadas.
 
 ## Datos de ejemplo
 

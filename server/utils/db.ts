@@ -352,6 +352,11 @@ export function useDb(): Db {
   ]) {
     if (!userCols.includes(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`)
   }
+  if (!userCols.includes('email_verified_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT')
+    // Las cuentas anteriores a la verificación de email se dan por verificadas
+    db.exec('UPDATE users SET email_verified_at = created_at')
+  }
   const cols = db
     .prepare('PRAGMA table_info(events)')
     .all()

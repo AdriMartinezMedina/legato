@@ -1,4 +1,4 @@
-import { createHash, scryptSync, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, scryptSync, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
 
 const COOKIE = 'legato_session'
@@ -76,6 +76,77 @@ export function consumePasswordReset(token: string): string | null {
       sha256(token),
     ).changes > 0
   return ok ? row.user_id : null
+}
+
+// ---------- Verificación del email ----------
+
+const VERIFY_TTL_MS = 3 * 864e5
+
+/**
+ * Solo se exige con un transporte de email configurado: sin él nadie podría verificar (desarrollo,
+ * demo). Las cuentas creadas antes de esta función se dieron por verificadas al migrar.
+ */
+export const emailVerificationRequired = () => mailTransport() !== null
+
+export function isEmailVerified(userId: string) {
+  if (!emailVerificationRequired()) return true
+  return !!one('SELECT 1 FROM users WHERE id = ? AND email_verified_at IS NOT NULL', userId)
+}
+
+const verifySig = (userId: string, email: string, exp: number) =>
+  createHmac('sha256', appSecret())
+    .update(`verify-email:${userId}:${email}:${exp}`)
+    .digest('base64url')
+
+/** Token sin estado: va ligado al email actual, así que deja de valer si el email cambia. */
+export function emailVerificationToken(userId: string, email: string, now = Date.now()) {
+  const exp = now + VERIFY_TTL_MS
+  return `${userId}.${exp}.${verifySig(userId, email, exp)}`
+}
+
+/** Marca el email como verificado si el token es válido. Devuelve el id del usuario o null. */
+export function consumeEmailVerification(token: string): string | null {
+  const [userId, expStr, sig] = token.split('.')
+  const exp = Number(expStr)
+  if (!userId || !sig || !Number.isFinite(exp) || exp < Date.now()) return null
+  const u = one<{ email: string }>('SELECT email FROM users WHERE id = ?', userId)
+  if (!u) return null
+  const a = Buffer.from(sig)
+  const b = Buffer.from(verifySig(userId, u.email, exp))
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  run(
+    'UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL',
+    new Date().toISOString(),
+    userId,
+  )
+  return userId
+}
+
+export function sendEmailVerification(user: { id: string; email: string; name: string }) {
+  enqueueEmail({
+    to: user.email,
+    subject: 'Confirma tu email en Legato',
+    text: [
+      `Hola, ${user.name}:`,
+      'Confirma que este es tu email para crear agrupaciones y recibir los avisos de tus ensayos y conciertos. El enlace caduca en 3 días.',
+      'Si no te has registrado en Legato, ignora este mensaje.',
+    ].join('\n\n'),
+    action: {
+      label: 'Confirmar mi email',
+      url: `${baseUrl()}/verify-email?token=${emailVerificationToken(user.id, user.email)}`,
+    },
+  })
+}
+
+/** 403 si hace falta verificar el email para continuar. */
+export function requireVerifiedEmail(user: AuthUser) {
+  if (!isEmailVerified(user.id)) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Confirma tu email antes de continuar. Te hemos enviado un enlace',
+      data: { code: 'email_unverified' },
+    })
+  }
 }
 
 export function endSession(event: H3Event) {

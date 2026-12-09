@@ -51,7 +51,10 @@
           }}</span>
         </button>
       </header>
-      <main class="content"><NuxtPage /></main>
+      <main class="content">
+        <EmailVerifyBanner v-if="user && user.emailVerified === false" :email="user.email" />
+        <NuxtPage />
+      </main>
     </div>
     <AppBottomNav v-if="inGroup" :group="group" @more="drawer = true" />
     <NavDrawer v-model:open="drawer" :group="inGroup ? group : null" />
@@ -66,8 +69,17 @@ const { unread, poll } = useNotifications()
 const group = useCurrentGroup()
 const drawer = ref(false)
 
+// Pantallas de cuenta a pantalla completa (AuthLayout), con o sin sesión
+const AUTH_PAGES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/unsubscribe',
+  '/verify-email',
+]
 const layout = computed(() => {
-  if (route.path === '/login' || route.path === '/register') return 'auth'
+  if (AUTH_PAGES.includes(route.path)) return 'auth'
   if (!user.value || route.path.startsWith('/oauth/')) return 'public'
   return 'app'
 })

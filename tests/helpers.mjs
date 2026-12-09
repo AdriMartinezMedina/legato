@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { rmSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 
 /** Arranca el servidor ya compilado (.output) con su propia BD y puerto; cada archivo de test usa los suyos. */
 export async function startServer({ port, name, env = {} }) {
@@ -40,12 +41,20 @@ export async function startServer({ port, name, env = {} }) {
     }
   }
   let n = 0
-  async function user(name) {
+  let conn
+  /** Acceso directo a la BD del servidor (para preparar estados que la API no expone). */
+  const sql = () => (conn ??= new DatabaseSync(db))
+  /** Registra un usuario. Por defecto con el email ya verificado, como si hubiera abierto el enlace. */
+  async function user(name, { verified = true } = {}) {
     const email = `${name.toLowerCase()}${++n}@t.es`
     const r = await api('/api/auth/register', {
       method: 'POST',
       body: { name, email, password: 'password1' },
     })
+    if (verified)
+      sql()
+        .prepare('UPDATE users SET email_verified_at = ? WHERE id = ?')
+        .run(new Date().toISOString(), r.json.data.id)
     return { cookie: r.cookie, id: r.json.data.id, email, name }
   }
   /** Crea un grupo con un admin y devuelve helpers para añadir músicos. */
@@ -78,5 +87,16 @@ export async function startServer({ port, name, env = {} }) {
       .format(new Date(Date.now() + hours * 3600e3))
       .replace(' ', 'T')
 
-  return { base, api, user, group, madridIn, stop: () => proc.kill() }
+  return {
+    base,
+    api,
+    user,
+    group,
+    madridIn,
+    sql,
+    stop: () => {
+      conn?.close()
+      proc.kill()
+    },
+  }
 }
