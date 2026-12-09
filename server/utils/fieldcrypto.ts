@@ -90,7 +90,7 @@ export function decryptField(value: string | null | undefined, field: EncryptedF
   const [id, ivB64, bodyB64] = value.slice(PREFIX.length).split(':')
   const key = keyring().byId.get(id!)
   if (!key) {
-    console.error(`[crypto] Falta la clave ${id} para descifrar ${field}`)
+    logger.error('crypto: falta la clave para descifrar', { keyId: id, field })
     throw createError({
       statusCode: 500,
       statusMessage: 'No se pueden leer los datos bancarios: falta la clave de cifrado',
@@ -103,7 +103,7 @@ export function decryptField(value: string | null | undefined, field: EncryptedF
     d.setAuthTag(body.subarray(-16))
     return Buffer.concat([d.update(body.subarray(0, -16)), d.final()]).toString('utf8')
   } catch {
-    console.error(`[crypto] ${field} no supera la comprobación de integridad`)
+    logger.error('crypto: no supera la comprobación de integridad', { field })
     throw createError({ statusCode: 500, statusMessage: 'Datos bancarios dañados o manipulados' })
   }
 }

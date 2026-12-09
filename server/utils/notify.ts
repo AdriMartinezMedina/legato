@@ -54,7 +54,8 @@ export function notifyUsers(userIds: string[], n: Note) {
       })
     }
   }
-  if (pushQueued) setTimeout(() => flushPush().catch((e) => console.error('[push]', e)), 0)
+  if (pushQueued)
+    setTimeout(() => flushPush().catch((e) => logger.error('push: fallo al enviar', { err: e })), 0)
 }
 
 /** Notifica a los miembros con cuenta; los músicos sin cuenta (placeholder) se ignoran. */
@@ -145,5 +146,6 @@ export async function runJobs() {
   const emails = await flushOutbox()
   const pushes = await flushPush()
   const files = await processStorage()
-  return { reminders, emails, pushes, files }
+  const queues = checkQueues()
+  return { reminders, emails, pushes, files, queues }
 }

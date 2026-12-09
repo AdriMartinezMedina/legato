@@ -222,3 +222,45 @@ test('límite de peticiones por ventana', () => {
   assert.equal(allow('k2', 2, 1000, t + 2), true)
   assert.equal(allow('k1', 2, 1000, t + 1001), true)
 })
+
+test('scrub: quita emails, IBAN, tokens y secretos antes de enviar errores fuera', async () => {
+  const { scrubText, scrubEvent } = await import('../shared/utils/scrub.ts')
+  assert.equal(
+    scrubText('Fallo al avisar a ana.lopez+banda@correo.es (IBAN ES91 2100 0418 4502 0005 1332)'),
+    'Fallo al avisar a [email] (IBAN [iban])',
+  )
+  assert.equal(scrubText('Authorization: Bearer abc.def-123'), 'Authorization: Bearer [token]')
+  assert.equal(scrubText(`clave lg_${'a1'.repeat(24)} usada`), 'clave [api-key] usada')
+  assert.equal(
+    scrubText('/api/reset?token=XYZ123&x=1 y code=abc'),
+    '/api/reset?token=[filtrado]&x=1 y code=[filtrado]',
+  )
+  const ev = scrubEvent({
+    message: 'sin datos de pepe@t.es',
+    user: { id: 'u1', email: 'pepe@t.es', ip_address: '1.2.3.4' },
+    request: {
+      url: 'https://legato.test/s?token=secreto',
+      query_string: 'token=secreto',
+      cookies: { legato_session: 'abc' },
+      data: { password: 'x' },
+      headers: { cookie: 'legato_session=abc', 'user-agent': 'Firefox', authorization: 'Bearer z' },
+    },
+    exception: { values: [{ value: 'No existe pepe@t.es' }] },
+    breadcrumbs: [{ message: 'GET /x', data: { url: '/x?code=1', iban: 'ES00' } }],
+    extra: { email: 'pepe@t.es', nested: { secretKey: 'k' } },
+  })
+  assert.deepEqual(ev.user, { id: 'u1' })
+  assert.equal(ev.message, 'sin datos de [email]')
+  assert.equal(ev.request.cookies, undefined)
+  assert.equal(ev.request.data, undefined)
+  assert.equal(ev.request.url, 'https://legato.test/s?token=[filtrado]')
+  assert.equal(ev.request.query_string, '[filtrado]')
+  assert.deepEqual(ev.request.headers, {
+    cookie: '[filtrado]',
+    'user-agent': 'Firefox',
+    authorization: '[filtrado]',
+  })
+  assert.equal(ev.exception.values[0].value, 'No existe [email]')
+  assert.deepEqual(ev.breadcrumbs[0].data, { url: '/x?code=[filtrado]', iban: '[filtrado]' })
+  assert.deepEqual(ev.extra, { email: '[email]', nested: { secretKey: '[filtrado]' } })
+})

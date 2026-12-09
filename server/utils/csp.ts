@@ -18,6 +18,16 @@ export function cspMode(): CspMode {
 
 export const cspNonce = () => randomBytes(16).toString('base64')
 
+/** Origen al que el navegador envía los errores (NUXT_PUBLIC_SENTRY_DSN), para permitirlo en connect-src. */
+function sentryOrigin() {
+  try {
+    const dsn = process.env.NUXT_PUBLIC_SENTRY_DSN
+    return dsn ? ` ${new URL(dsn).origin}` : ''
+  } catch {
+    return ''
+  }
+}
+
 export function pageCsp(nonce: string) {
   const d = [
     "default-src 'self'",
@@ -26,7 +36,7 @@ export function pageCsp(nonce: string) {
     // data: para el plano exportado/impreso (canvas → PNG) y blob: para descargas generadas
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    `connect-src 'self'${sentryOrigin()}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "media-src 'self'",
