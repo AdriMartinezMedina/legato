@@ -46,12 +46,12 @@ jobs:
           curl -fsS http://127.0.0.1:3000/api/health | grep -q '"ok"'
           for i in $(seq 30); do [ -n "$(find "$REPLICA" -type f)" ] && break; sleep 1; done
           find "$REPLICA" -type f | head
-      - name: La réplica se restaura con datos
+      - name: La réplica se restaura y pasa la verificación de copias
         run: |
-          sleep 3
-          docker run --rm --entrypoint sh -v "$REPLICA:/replica" legato:ci -c '
+          sleep 8
+          docker run --rm --entrypoint sh -v "$REPLICA:/replica" -v "$PWD/scripts:/scripts:ro" legato:ci -c '
             litestream restore -o /tmp/r.db file:///replica/legato &&
-            node -e "const {DatabaseSync}=require(\"node:sqlite\");const n=new DatabaseSync(\"/tmp/r.db\").prepare(\"SELECT COUNT(*) AS n FROM instruments\").get().n;console.log(\"instrumentos restaurados:\",n);process.exit(n>0?0:1)"'
+            node /scripts/verify-backup.mjs /tmp/r.db'
       - name: Un servidor nuevo con el volumen vacío arranca desde la réplica
         run: |
           docker stop legato

@@ -133,6 +133,12 @@ export function runReminders(now = Date.now()) {
 }
 
 export async function runJobs() {
+  // Latido: la restauración mensual de la copia (scripts/verify-backup.mjs) mide con él cuánto se ha retrasado la réplica
+  run(
+    `INSERT INTO app_config (key, value) VALUES ('heartbeat_at', ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    new Date().toISOString(),
+  )
   purgeExpired()
   encryptAtRest()
   const reminders = runReminders()

@@ -202,8 +202,29 @@ docker compose run --rm --entrypoint litestream legato restore -o /data/restaura
 docker compose run --rm --entrypoint litestream legato restore -timestamp 2026-12-01T10:00:00Z -o /data/ayer.db /data/legato.db
 ```
 
-La CI construye la imagen en cada PR, replica a disco y comprueba que la réplica se restaura con datos y que un
-servidor con el volumen vacío arranca desde ella.
+Después de cualquier restauración, compruébala antes de abrir el servicio:
+
+```bash
+docker compose run --rm --entrypoint node -v "$PWD/scripts:/scripts:ro" legato /scripts/verify-backup.mjs /data/restaurada.db
+```
+
+[`scripts/verify-backup.mjs`](../scripts/verify-backup.mjs) revisa la integridad de SQLite y las claves foráneas, que
+estén las tablas principales y la **frescura**: las tareas programadas escriben un latido cada 5 minutos y la copia
+falla si el último tiene más de `BACKUP_MAX_AGE_MINUTES` (60 por defecto, el RPO objetivo). Con `LEGATO_S3_*` comprueba
+además que una muestra de los archivos referenciados existe en el bucket.
+
+**Pruebas de restauración**:
+
+- En cada PR, la CI construye la imagen, replica a disco, restaura la réplica, la pasa por el verificador y arranca un
+  servidor con el volumen vacío desde ella.
+- Cada mes (día 1, 05:00 UTC, y a mano desde Actions), el workflow
+  [`backup-restore.yml`](../.github/workflows/backup-restore.yml) restaura la **réplica real de producción** en un runner
+  temporal y la verifica. Necesita estos secretos del repositorio, con claves de **solo lectura**:
+  `LITESTREAM_REPLICA_URL`, `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`, `LITESTREAM_ACCESS_KEY_ID`,
+  `LITESTREAM_SECRET_ACCESS_KEY` y, para la muestra de archivos, `LEGATO_S3_ENDPOINT`, `LEGATO_S3_BUCKET`,
+  `LEGATO_S3_REGION`, `LEGATO_S3_ACCESS_KEY_ID` y `LEGATO_S3_SECRET_ACCESS_KEY`. Sin ellos el workflow avisa y no hace
+  nada. La copia restaurada se borra al terminar y no se sube como artefacto. Si falla, GitHub lo notifica por email;
+  el resumen de la ejecución dice qué comprobación falló.
 
 **Sin Litestream** (Node directo, sección 2), la base es un solo archivo en modo WAL. Haz copias consistentes, no
 copies el archivo en caliente a ciegas:
@@ -231,6 +252,22 @@ Para R2: `LEGATO_S3_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com`, `LEGATO
   clave del archivo y la tarea programada lo borra del bucket.
 - **Sin bucket** los archivos siguen dentro de la BD, para no dejarlos fuera de las copias; en producción se avisa al
   arrancar. Las copias del bucket de archivos son cosa del proveedor: activa el versionado de objetos si lo ofrece.
+
+### 8.2 Plan de recuperación
+
+Objetivos: **RPO** (datos que se pueden perder) **< 1 hora**, en la práctica segundos; **RTO** (tiempo sin servicio)
+**< 1 hora**.
+
+| Situación                                                             | Qué hacer                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Se pierde el servidor o su disco                                      | Nuevo VPS → `git clone`, mismo `.env` → `docker compose up -d --build`. El entrypoint restaura la BD desde la réplica al ver el volumen vacío. Apunta el DNS a la nueva IP.                                                                                                                         |
+| Datos borrados o estropeados por error (de una agrupación o de todas) | `docker compose stop legato` → restaura a un archivo con `-timestamp` anterior al error → verifícalo → sustituye `/data/legato.db` (borra también `-wal` y `-shm`) → `docker compose start legato`. Si solo afecta a una agrupación, extrae sus filas de la copia en vez de sustituir la BD entera. |
+| La réplica está dañada o se ha perdido                                | Mientras el servidor siga vivo no se pierde nada: crea un bucket nuevo, cambia `LITESTREAM_REPLICA_URL` y reinicia; Litestream sube una instantánea completa.                                                                                                                                       |
+| Falta un archivo en el bucket                                         | Recupéralo del versionado de objetos del proveedor (actívalo); el verificador mensual detecta claves que faltan.                                                                                                                                                                                    |
+| Se pierde `LEGATO_ENCRYPTION_KEY`                                     | No hay recuperación posible de los IBAN cifrados (ver abajo): guárdala en un gestor de secretos, fuera del servidor y de las copias.                                                                                                                                                                |
+
+Tras cualquier recuperación: comprueba `/api/health`, entra con una cuenta de prueba, abre una partitura y anota en
+el registro de incidentes qué pasó, cuánto duró y cuántos datos se perdieron.
 
 ### Datos bancarios cifrados
 
@@ -269,6 +306,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
 - [ ] Volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
 - [ ] `/api/health` vigilado por un monitor de disponibilidad
+- [ ] Secretos de solo lectura del workflow de restauración mensual definidos y una primera ejecución manual en verde
 - [ ] `LEGATO_S3_*` definidas con un bucket **privado** para partituras y documentos (versionado activado si el proveedor lo permite)
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
 - [ ] Transporte de email configurado y probado, con SPF, DKIM y DMARC en el dominio del remitente
