@@ -9,7 +9,8 @@ export default defineEventHandler(async (event) => {
   if (!isoDate(b.collectionDate) || b.collectionDate <= today())
     throw createError({ statusCode: 400, statusMessage: 'La fecha de cobro debe ser futura' })
   const s = one('SELECT * FROM society_settings WHERE group_id = ?', m.group_id)
-  if (!s?.creditor_name || !s.creditor_id || !s.creditor_iban || !isValidIban(s.creditor_iban)) {
+  const creditorIban = decryptField(s?.creditor_iban, 'society_settings.creditor_iban')
+  if (!s?.creditor_name || !s.creditor_id || !creditorIban || !isValidIban(creditorIban)) {
     throw createError({
       statusCode: 400,
       statusMessage: 'Configura el nombre, IBAN e identificador de acreedor en Ajustes',
@@ -39,7 +40,7 @@ export default defineEventHandler(async (event) => {
     msgId,
     createdAt: new Date(),
     collectionDate: b.collectionDate,
-    creditor: { name: s.creditor_name, iban: s.creditor_iban, creditorId: s.creditor_id },
+    creditor: { name: s.creditor_name, iban: creditorIban, creditorId: s.creditor_id },
     txs: usable.map((r) => {
       const seq =
         seqOf.get(r.mandate_id) === 'RCUR' ? 'RCUR' : r.sequence === 'RCUR' ? 'RCUR' : 'FRST'
@@ -48,7 +49,7 @@ export default defineEventHandler(async (event) => {
         endToEnd: r.id.replace(/-/g, '').slice(0, 35),
         cents: r.amount_cents,
         name: r.full_name,
-        iban: r.iban,
+        iban: decryptField(r.iban, 'sepa_mandates.iban'),
         mandateId: r.reference,
         signedAt: r.signed_at,
         concept: r.concept,
@@ -65,13 +66,21 @@ export default defineEventHandler(async (event) => {
     b.collectionDate,
     total,
     usable.length,
-    xmlDoc,
+    encryptField(xmlDoc, 'sepa_batches.xml'),
   )
   for (const r of usable) {
     run(`UPDATE society_payments SET status = 'remitted', batch_id = ? WHERE id = ?`, batchId, r.id)
     run(`UPDATE sepa_mandates SET sequence = 'RCUR' WHERE id = ?`, r.mandate_id)
     logSociety(m.group_id, r.society_member_id, 'remesa', `Incluido en la remesa ${msgId}`)
   }
+  audit(event, {
+    groupId: m.group_id,
+    area: 'payments',
+    action: 'society.sepa.batch',
+    entity: 'sepa_batch',
+    entityId: batchId,
+    summary: `Remesa SEPA ${msgId}: ${usable.length} cobros, ${fmtMoney(total / 100)}, cargo el ${b.collectionDate}`,
+  })
   setResponseStatus(event, 201)
   return { data: { id: batchId, msgId, count: usable.length, totalCents: total, skipped } }
 })

@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<EventListItem[]> => {
   const m = requireMember(event)
   const { from, to, type } = getQuery(event) as Record<string, string | undefined>
   const where = ['e.group_id = ?']

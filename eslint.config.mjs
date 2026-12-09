@@ -10,8 +10,13 @@ export default withNuxt(
       'vue/html-self-closing': 'off',
       // Borrar claves de objetos reactivos (posiciones, campos vacíos) es intencionado
       '@typescript-eslint/no-dynamic-delete': 'off',
-      // Deuda técnica conocida: tipar las respuestas de la API (ver docs/ROADMAP.md)
+      // En el servidor quedan `any` en el acceso a SQLite (filas sin esquema): solo aviso
       '@typescript-eslint/no-explicit-any': 'warn',
     },
+  },
+  {
+    // La app y los tipos compartidos ya están tipados contra shared/types/api.ts: sin `any`
+    files: ['app/**', 'shared/**'],
+    rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
 )

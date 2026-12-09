@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ group: any | null }>()
+const props = defineProps<{ group: GroupDetail | null }>()
 const open = defineModel<boolean>('open', { default: false })
 const route = useRoute()
 const { user, logout } = useAuth()

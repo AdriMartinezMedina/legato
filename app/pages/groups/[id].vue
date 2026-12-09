@@ -11,7 +11,7 @@
       </div>
     </section>
 
-    <div v-if="isAgenda && showGuide" class="guide-banner card">
+    <div v-if="isAgenda && showGuide && progress" class="guide-banner card">
       <div class="grow stack-sm">
         <div class="row between">
           <strong>Primeros pasos: {{ progress.completed }} de {{ progress.total }}</strong>
@@ -43,7 +43,7 @@
 const route = useRoute()
 const id = route.params.id as string
 const headers = useRequestHeaders(['cookie'])
-const { data } = await useFetch<any>(`/api/groups/${id}`, { headers })
+const { data } = await useFetch<Api<GroupDetail>>(`/api/groups/${id}`, { headers })
 const group = computed(() => data.value?.data)
 const current = useCurrentGroup()
 watchEffect(() => (current.value = group.value ?? null))
@@ -51,13 +51,13 @@ const isAdmin = computed(() => group.value?.membership.role === 'admin')
 provide('isAdmin', isAdmin)
 const isAgenda = computed(() => route.path === `/groups/${id}`)
 
-const progress = ref<any>(null)
+const progress = ref<OnboardingInfo | null>(null)
 const dismissed = ref(true)
 onMounted(async () => {
   dismissed.value = localStorage.getItem(`legato-guide-${id}`) === '1'
   if (!isAdmin.value || dismissed.value) return
   try {
-    progress.value = (await $fetch<any>(`/api/groups/${id}/onboarding`)).data
+    progress.value = (await $fetch<Api<OnboardingInfo>>(`/api/groups/${id}/onboarding`)).data
   } catch {
     /* sin guía */
   }

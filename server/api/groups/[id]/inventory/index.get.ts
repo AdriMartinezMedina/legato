@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<InventoryItem[]> => {
   const m = requireMember(event)
   const rows = all(
     `

@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     }),
   )
   const socios = all(
-    `SELECT id, email FROM society_members WHERE group_id = ? AND email IS NOT NULL ${b.status === 'all' ? '' : 'AND status = ?'}`,
+    `SELECT id, email FROM society_members WHERE group_id = ? AND email IS NOT NULL AND email_opt_out = 0 ${b.status === 'all' ? '' : 'AND status = ?'}`,
     ...(b.status === 'all' ? [m.group_id] : [m.group_id, b.status]),
   )
   const group = one('SELECT display_name AS name FROM groups WHERE id = ?', m.group_id)
@@ -30,14 +30,23 @@ export default defineEventHandler(async (event) => {
       id,
       s.id,
     )
-    run(
-      'INSERT INTO email_outbox (id, to_email, subject, body) VALUES (?,?,?,?)',
-      uid(),
-      s.email,
-      `[${group?.name ?? 'Legato'}] ${b.subject}`,
-      b.body,
-    )
+    enqueueEmail({
+      to: s.email,
+      subject: b.subject,
+      text: b.body,
+      kind: 'society',
+      senderName: group?.name,
+      unsubscribe: `society:${s.id}`,
+    })
   }
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.mailing',
+    entity: 'society_mailing',
+    entityId: id,
+    summary: `Envío a socios: «${b.subject}» (${socios.length} destinatarios)`,
+  })
   setResponseStatus(event, 201)
   return { data: { id, recipients: socios.length } }
 })

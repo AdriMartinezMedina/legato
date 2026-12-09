@@ -1,10 +1,12 @@
 import { spawn } from 'node:child_process'
 import { rmSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 
 /** Arranca el servidor ya compilado (.output) con su propia BD y puerto; cada archivo de test usa los suyos. */
-export async function startServer({ port, name, env = {} }) {
+export async function startServer({ port, name, env = {}, keepDb = false }) {
   const db = `./data/test-${name}.db`
-  for (const s of ['', '-wal', '-shm']) rmSync(db + s, { force: true })
+  // keepDb: reutiliza la BD de un arranque anterior (migraciones, cambio de claves)
+  if (!keepDb) for (const s of ['', '-wal', '-shm']) rmSync(db + s, { force: true })
   const base = `http://localhost:${port}`
   const proc = spawn('node', ['.output/server/index.mjs'], {
     env: { ...process.env, PORT: String(port), LEGATO_DB: db, LEGATO_SCHEDULER: 'off', ...env },
@@ -40,12 +42,27 @@ export async function startServer({ port, name, env = {} }) {
     }
   }
   let n = 0
-  async function user(name) {
+  let conn
+  /** Acceso directo a la BD del servidor (para preparar estados que la API no expone). */
+  const sql = () => {
+    if (!conn) {
+      conn = new DatabaseSync(db)
+      // El servidor escribe a la vez (colas en segundo plano): esperar en vez de fallar con SQLITE_BUSY
+      conn.exec('PRAGMA busy_timeout = 5000')
+    }
+    return conn
+  }
+  /** Registra un usuario. Por defecto con el email ya verificado, como si hubiera abierto el enlace. */
+  async function user(name, { verified = true } = {}) {
     const email = `${name.toLowerCase()}${++n}@t.es`
     const r = await api('/api/auth/register', {
       method: 'POST',
-      body: { name, email, password: 'password1' },
+      body: { name, email, password: 'password1', acceptTerms: true },
     })
+    if (verified)
+      sql()
+        .prepare('UPDATE users SET email_verified_at = ? WHERE id = ?')
+        .run(new Date().toISOString(), r.json.data.id)
     return { cookie: r.cookie, id: r.json.data.id, email, name }
   }
   /** Crea un grupo con un admin y devuelve helpers para añadir músicos. */
@@ -78,5 +95,16 @@ export async function startServer({ port, name, env = {} }) {
       .format(new Date(Date.now() + hours * 3600e3))
       .replace(' ', 'T')
 
-  return { base, api, user, group, madridIn, stop: () => proc.kill() }
+  return {
+    base,
+    api,
+    user,
+    group,
+    madridIn,
+    sql,
+    stop: () => {
+      conn?.close()
+      proc.kill()
+    },
+  }
 }

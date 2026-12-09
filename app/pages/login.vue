@@ -9,13 +9,21 @@
         </button>
       </div>
     </div>
+    <p v-if="useRoute().query.deleted" class="notice notice--success" role="status">
+      <AppIcon name="check" />Tu cuenta se ha borrado. Gracias por usar Legato.
+    </p>
     <form class="stack" @submit.prevent="submit">
       <div class="field">
         <label for="login-email">Email</label>
         <input id="login-email" v-model="email" type="email" required autocomplete="email" />
       </div>
       <div class="field">
-        <label for="login-password">Contraseña</label>
+        <div class="row between">
+          <label for="login-password">Contraseña</label>
+          <NuxtLink :to="{ path: '/forgot-password', query: email ? { email } : {} }" class="hint">
+            ¿La has olvidado?
+          </NuxtLink>
+        </div>
         <input
           id="login-password"
           v-model="password"
@@ -54,7 +62,7 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const r = await $fetch<any>('/api/auth/login', {
+    const r = await $fetch<Api<SessionUser>>('/api/auth/login', {
       method: 'POST',
       body: { email: email.value, password: password.value },
     })

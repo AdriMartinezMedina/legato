@@ -39,7 +39,7 @@ after(() => server?.kill())
 test('flujo MVP: grupo, serie semanal, RSVP con motivo, permisos y asistencia', async () => {
   const admin = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Ana', email: 'ana@x.es', password: 'password1' },
+    body: { name: 'Ana', email: 'ana@x.es', password: 'password1', acceptTerms: true },
   })
   assert.equal(admin.status, 200)
   const g = await api('/api/groups', {
@@ -51,7 +51,7 @@ test('flujo MVP: grupo, serie semanal, RSVP con motivo, permisos y asistencia', 
 
   const mus = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Luis', email: 'luis@x.es', password: 'password1' },
+    body: { name: 'Luis', email: 'luis@x.es', password: 'password1', acceptTerms: true },
   })
   await api('/api/groups/join', {
     method: 'POST',
@@ -106,7 +106,7 @@ test('flujo MVP: grupo, serie semanal, RSVP con motivo, permisos y asistencia', 
 
   const outsider = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Eva', email: 'eva@x.es', password: 'password1' },
+    body: { name: 'Eva', email: 'eva@x.es', password: 'password1', acceptTerms: true },
   })
   assert.equal((await api(`/api/groups/${gid}/events`, { cookie: outsider.cookie })).status, 403)
   assert.equal((await api(`/api/groups/${gid}/events`)).status, 401)
@@ -115,7 +115,7 @@ test('flujo MVP: grupo, serie semanal, RSVP con motivo, permisos y asistencia', 
 test('fase 2: check-in QR/geo, estadísticas, plantillas y encuestas', async () => {
   const admin = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Marta', email: 'marta@x.es', password: 'password1' },
+    body: { name: 'Marta', email: 'marta@x.es', password: 'password1', acceptTerms: true },
   })
   const g = await api('/api/groups', {
     method: 'POST',
@@ -125,7 +125,7 @@ test('fase 2: check-in QR/geo, estadísticas, plantillas y encuestas', async () 
   const gid = g.json.data.id
   const mus = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Pau', email: 'pau@x.es', password: 'password1' },
+    body: { name: 'Pau', email: 'pau@x.es', password: 'password1', acceptTerms: true },
   })
   await api('/api/groups/join', {
     method: 'POST',
@@ -324,7 +324,7 @@ test('fase 2: check-in QR/geo, estadísticas, plantillas y encuestas', async () 
   })
   const guest = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Sol', email: 'sol@x.es', password: 'password1' },
+    body: { name: 'Sol', email: 'sol@x.es', password: 'password1', acceptTerms: true },
   })
   assert.equal(
     (await api('/api/offers?instrumentId=trompeta', { cookie: guest.cookie })).json.data.length,
@@ -391,7 +391,7 @@ test('fase 2: check-in QR/geo, estadísticas, plantillas y encuestas', async () 
 test('fase 4: API v1 con claves, paginaci�n, idempotencia, dryRun y MCP', async () => {
   const admin = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Ines', email: 'ines@x.es', password: 'password1' },
+    body: { name: 'Ines', email: 'ines@x.es', password: 'password1', acceptTerms: true },
   })
   const gid = (
     await api('/api/groups', {
@@ -497,7 +497,7 @@ test('fase 4b: OAuth 2.1 con PKCE, registro dinamico y refresh rotatorio', async
   const { createHash, randomBytes } = await import('node:crypto')
   const u = await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Oli', email: 'oli@x.es', password: 'password1' },
+    body: { name: 'Oli', email: 'oli@x.es', password: 'password1', acceptTerms: true },
   })
   const meta = await (await fetch(base + '/.well-known/oauth-authorization-server')).json()
   assert.deepEqual(meta.code_challenge_methods_supported, ['S256'])

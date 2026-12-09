@@ -13,5 +13,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Credenciales incorrectas' })
   }
   startSession(event, u.id)
-  return { data: { id: u.id, email: u.email, name: u.name } }
+  return { data: { id: u.id, email: u.email, name: u.name, ...accountFlags(u.id) } }
 })

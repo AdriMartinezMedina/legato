@@ -27,6 +27,8 @@ export function serializeSocio(r: any) {
     id: r.id,
     fullName: r.full_name,
     email: r.email,
+    /** Se dio de baja de los comunicados con el enlace del email. Se reinicia si cambia el email. */
+    emailOptOut: !!r.email_opt_out,
     phone: r.phone,
     nif: r.nif,
     address: r.address,
@@ -47,7 +49,7 @@ export function serializeSocio(r: any) {
     mandate: mandate
       ? {
           reference: mandate.reference,
-          iban: maskIban(mandate.iban),
+          iban: maskIban(decryptField(mandate.iban, 'sepa_mandates.iban')),
           sequence: mandate.sequence,
           signedAt: mandate.signed_at,
         }
@@ -198,7 +200,7 @@ export function createMandate(
     groupId,
     sid,
     ref,
-    clean,
+    encryptField(clean, 'sepa_mandates.iban'),
     holder,
     signedAt,
   )

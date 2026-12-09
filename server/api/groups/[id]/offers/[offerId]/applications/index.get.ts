@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<OfferApplication[]> => {
   const m = requirePermission(event, 'Offers')
   const offerId = getRouterParam(event, 'offerId')!
   if (!one('SELECT 1 FROM offers WHERE id = ? AND group_id = ?', offerId, m.group_id)) {

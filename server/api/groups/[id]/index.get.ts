@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<GroupDetail> => {
   const m = requireMember(event)
   const g = one(
     `SELECT id, display_name AS displayName, username, music_style AS musicStyle, locality, country,

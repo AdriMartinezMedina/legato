@@ -77,14 +77,17 @@ export function defineV1(
   opts: { write?: boolean; public?: boolean } = {},
 ) {
   return defineEventHandler(async (event) => {
-    const requestId = uid()
+    const requestId = (event.context.requestId as string | undefined) ?? uid()
     setHeader(event, 'x-request-id', requestId)
     try {
       if (!opts.public) authenticateApi(event, !!opts.write)
       return await fn(event)
     } catch (e: any) {
       const status = e.statusCode && e.statusCode < 600 ? e.statusCode : 500
-      if (status === 500) console.error(`[${requestId}]`, e)
+      if (status === 500) {
+        logger.error('API v1: error interno', { err: e, route: event.path.split('?')[0] }, event)
+        captureError(e, event)
+      }
       setResponseStatus(event, status)
       return {
         error: status === 500 ? 'Error interno' : e.statusMessage || e.message,

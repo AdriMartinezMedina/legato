@@ -70,7 +70,7 @@ git push -u origin feature/nombre-de-la-tarea   # la primera vez; luego basta co
 
 ### Terminar
 
-1. Comprueba en local `npm run lint`, `npm run build` y `npm test`. La CI repite lo mismo en la *pull request*.
+1. Comprueba en local `npm run lint`, `npm run typecheck`, `npm run build` y `npm test`. La CI repite lo mismo en la *pull request*.
 2. Abre una *pull request* hacia `develop`:
    ```bash
    gh pr create --base develop --fill

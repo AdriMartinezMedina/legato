@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
+export default defineEventHandler((event): Api<PublicOffer[]> => {
   requireUser(event)
   const { instrumentId } = getQuery(event) as Record<string, string | undefined>
   const now = new Date().toISOString().slice(0, 19)

@@ -6,37 +6,56 @@ interface Note {
   link?: string
 }
 
-const baseUrl = () => (process.env.LEGATO_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
+/** URL pública para enlaces en emails. Nunca se deriva de la cabecera Host (se podría falsificar). */
+export const baseUrl = () =>
+  (process.env.LEGATO_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
-/** Crea la notificación en la app y, si el usuario no lo ha desactivado, encola un email. */
+/**
+ * Crea el aviso en la app y encola push y email, cada canal según las preferencias del usuario
+ * para la categoría del aviso y los interruptores generales de la cuenta.
+ */
 export function notifyUsers(userIds: string[], n: Note) {
+  const groupName = n.groupId
+    ? one<{ name: string }>('SELECT display_name AS name FROM groups WHERE id = ?', n.groupId)?.name
+    : undefined
   let pushQueued = false
+  const category = categoryOf(n.type)
   for (const userId of new Set(userIds)) {
-    const u = one('SELECT email, notify_email FROM users WHERE id = ?', userId)
-    if (!u) continue
-    run(
-      'INSERT INTO notifications (id, user_id, group_id, type, title, body, link) VALUES (?,?,?,?,?,?,?)',
-      uid(),
+    const u = one(
+      'SELECT email, notify_email, notify_prefs, email_verified_at FROM users WHERE id = ?',
       userId,
-      n.groupId ?? null,
-      n.type,
-      n.title,
-      n.body ?? null,
-      n.link ?? null,
     )
-    if (queuePush(userId, { title: n.title, body: n.body, link: n.link })) pushQueued = true
-    if (u.notify_email) {
-      const text = [n.body, n.link ? `${baseUrl()}${n.link}` : ''].filter(Boolean).join('\n\n')
+    if (!u) continue
+    const wants = (ch: NotifyChannel) => wantsNotify(u.notify_prefs, n.type, ch)
+    if (wants('app'))
       run(
-        'INSERT INTO email_outbox (id, to_email, subject, body) VALUES (?,?,?,?)',
+        'INSERT INTO notifications (id, user_id, group_id, type, title, body, link) VALUES (?,?,?,?,?,?,?)',
         uid(),
-        u.email,
-        `[Legato] ${n.title}`,
-        text,
+        userId,
+        n.groupId ?? null,
+        n.type,
+        n.title,
+        n.body ?? null,
+        n.link ?? null,
       )
+    if (wants('push') && queuePush(userId, { title: n.title, body: n.body, link: n.link }))
+      pushQueued = true
+    // Solo a emails confirmados: evita escribir a direcciones mal tecleadas o ajenas
+    if (u.notify_email && wants('email') && (u.email_verified_at || !emailVerificationRequired())) {
+      enqueueEmail({
+        to: u.email,
+        subject: n.title,
+        text: n.body || n.title,
+        kind: 'notification',
+        action: n.link ? { label: 'Abrir en Legato', url: `${baseUrl()}${n.link}` } : undefined,
+        senderName: groupName,
+        // La baja del pie solo silencia esta categoría por email
+        unsubscribe: category ? `user:${userId}:${category}` : `user:${userId}`,
+      })
     }
   }
-  if (pushQueued) setTimeout(() => flushPush().catch((e) => console.error('[push]', e)), 0)
+  if (pushQueued)
+    setTimeout(() => flushPush().catch((e) => logger.error('push: fallo al enviar', { err: e })), 0)
 }
 
 /** Notifica a los miembros con cuenta; los músicos sin cuenta (placeholder) se ignoran. */
@@ -114,51 +133,19 @@ export function runReminders(now = Date.now()) {
   return sent
 }
 
-/** Envía el email pendiente por webhook (LEGATO_MAIL_WEBHOOK) o lo vuelca al log (LEGATO_MAIL_TRANSPORT=log). */
-export async function flushOutbox(limit = 50) {
-  const webhook = process.env.LEGATO_MAIL_WEBHOOK
-  const logOnly = process.env.LEGATO_MAIL_TRANSPORT === 'log'
-  if (!webhook && !logOnly) return 0
-  let sent = 0
-  for (const m of all(
-    `SELECT * FROM email_outbox WHERE status = 'pending' AND attempts < 5 ORDER BY created_at LIMIT ?`,
-    limit,
-  )) {
-    try {
-      if (webhook) {
-        const res = await fetch(webhook, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            from: process.env.LEGATO_MAIL_FROM || 'Legato <no-reply@legato.local>',
-            to: m.to_email,
-            subject: m.subject,
-            text: m.body,
-          }),
-          signal: AbortSignal.timeout(10_000),
-        })
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      } else console.log(`[mail] ${m.to_email}: ${m.subject}`)
-      run(
-        `UPDATE email_outbox SET status = 'sent', sent_at = datetime('now'), attempts = attempts + 1 WHERE id = ?`,
-        m.id,
-      )
-      sent++
-    } catch (e: any) {
-      run(
-        'UPDATE email_outbox SET attempts = attempts + 1, error = ? WHERE id = ?',
-        String(e.message).slice(0, 200),
-        m.id,
-      )
-    }
-  }
-  return sent
-}
-
 export async function runJobs() {
+  // Latido: la restauración mensual de la copia (scripts/verify-backup.mjs) mide con él cuánto se ha retrasado la réplica
+  run(
+    `INSERT INTO app_config (key, value) VALUES ('heartbeat_at', ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    new Date().toISOString(),
+  )
   purgeExpired()
+  encryptAtRest()
   const reminders = runReminders()
   const emails = await flushOutbox()
   const pushes = await flushPush()
-  return { reminders, emails, pushes }
+  const files = await processStorage()
+  const queues = checkQueues()
+  return { reminders, emails, pushes, files, queues }
 }

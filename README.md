@@ -36,6 +36,7 @@ El sistema visual, las decisiones de diseño y la comparativa antes/después est
 | [docs/TECNOLOGIAS.md](./docs/TECNOLOGIAS.md) | Lenguajes, stack, herramientas y por qué |
 | [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md) | Estructura de carpetas, capas, decisiones y tests |
 | [docs/DESPLIEGUE.md](./docs/DESPLIEGUE.md) | Vercel, Docker, variables de entorno, backups y Stripe |
+| [docs/PLAN_1.0.md](./docs/PLAN_1.0.md) | Alcance de la 1.0 de producto (v2.0.0) para competir con Glissandoo |
 | [docs/ROADMAP.md](./docs/ROADMAP.md) | Plan para pasar de MVP a producto |
 | [docs/REDISENO.md](./docs/REDISENO.md) | Sistema de diseño de la interfaz y rediseño 1.1 |
 | [mobile/README.md](./mobile/README.md) | Apps nativas Android e iOS |
@@ -60,6 +61,7 @@ La base de datos se crea sola en `data/legato.db` (variable `LEGATO_DB` para cam
 | --- | --- |
 | `npm run dev` / `build` / `preview` | Desarrollo, build de producción y previsualización |
 | `npm run lint` / `lint:fix` | ESLint |
+| `npm run typecheck` | Comprobación de tipos (`vue-tsc`) de app y servidor |
 | `npm run format` | Prettier |
 | `npm test` | Tests (requiere `npm run build` antes; la primera vez `npx playwright install chromium`) |
 | `npm run seed` | Datos de ejemplo contra el servidor en marcha |
@@ -68,7 +70,7 @@ La base de datos se crea sola en `data/legato.db` (variable `LEGATO_DB` para cam
 
 90 tests con `node:test` y Playwright sobre la build real: API, permisos y multi-tenant, seguridad (sesiones, rate limit,
 OAuth, SSRF), facturación con Stripe simulado, push, sociedad musical y e2e responsive en 5 dispositivos.
-GitHub Actions ejecuta lint, build y tests en cada push.
+GitHub Actions ejecuta lint, typecheck, build y tests en cada push.
 
 ## Autor
 

@@ -1,23 +1,38 @@
+# Producción en un VPS: Legato (SQLite en un volumen, replicado con Litestream) detrás de Caddy (HTTPS).
+# Copia .env.example a .env, rellena los valores y ejecuta: docker compose up -d --build
 services:
   legato:
     build: .
     restart: unless-stopped
-    ports:
-      - '127.0.0.1:3000:3000'
-    volumes:
-      - legato-data:/data
+    env_file: .env
     environment:
-      LEGATO_BASE_URL: https://legato.tudominio.com
+      LEGATO_DB: /data/legato.db
       LEGATO_SECURE_COOKIES: '1'
       LEGATO_HSTS: '1'
       LEGATO_TRUST_PROXY: '1'
-      LEGATO_CRON_SECRET: cambia-esto-por-un-secreto-largo
-      # LEGATO_MAIL_WEBHOOK: https://tu-servicio-de-email/send
-      # LEGATO_MAIL_FROM: "Legato <no-reply@tudominio.com>"
-      # STRIPE_SECRET_KEY: sk_live_...
-      # STRIPE_WEBHOOK_SECRET: whsec_...
-      # LEGATO_AI_URL: https://api.openai.com/v1/chat/completions
-      # LEGATO_AI_KEY: ...
+    volumes:
+      - legato-data:/data
+    # Solo accesible a través de Caddy; para depurar en local: ports: ['127.0.0.1:3000:3000']
+    expose:
+      - '3000'
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - legato
+    environment:
+      LEGATO_DOMAIN: ${LEGATO_DOMAIN:-legato.tudominio.com}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
 
 volumes:
   legato-data:
+  caddy-data:
+  caddy-config:

@@ -74,6 +74,13 @@ test('todas las rutas internas exigen sesión', async () => {
   )
 })
 
+test('/api/health es pública, no se cachea y comprueba la base de datos', async () => {
+  const r = await s.api('/api/health')
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.json, { status: 'ok' })
+  assert.match(r.headers.get('cache-control') ?? '', /no-store/)
+})
+
 test('aislamiento entre grupos (multi-tenant)', async () => {
   const a = await s.user('Aaa'),
     b = await s.user('Bbb')
@@ -440,7 +447,12 @@ test('sesiones: cookie segura, logout, límite de intentos y contraseñas', asyn
   const r = await fetch(s.base + '/api/auth/register', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Sess', email: 'sess@t.es', password: 'password1' }),
+    body: JSON.stringify({
+      name: 'Sess',
+      email: 'sess@t.es',
+      password: 'password1',
+      acceptTerms: true,
+    }),
   })
   const cookieHeader = r.headers.get('set-cookie')
   assert.match(cookieHeader, /HttpOnly/i)
@@ -456,7 +468,7 @@ test('sesiones: cookie segura, logout, límite de intentos y contraseñas', asyn
     (
       await s.api('/api/auth/register', {
         method: 'POST',
-        body: { name: 'Dup', email: 'SESS@t.es', password: 'password1' },
+        body: { name: 'Dup', email: 'SESS@t.es', password: 'password1', acceptTerms: true },
       })
     ).status,
     409,
@@ -465,7 +477,7 @@ test('sesiones: cookie segura, logout, límite de intentos y contraseñas', asyn
     (
       await s.api('/api/auth/register', {
         method: 'POST',
-        body: { name: 'X', email: 'x@t.es', password: '1234567' },
+        body: { name: 'X', email: 'x@t.es', password: '1234567', acceptTerms: true },
       })
     ).status,
     400,

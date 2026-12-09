@@ -1,5 +1,9 @@
 # Roadmap de Legato: de MVP funcional a producto profesional
 
+> **Nota (2026-12-09):** el alcance y el orden de trabajo vigentes están en [PLAN_1.0.md](./PLAN_1.0.md). Este
+> documento se conserva como referencia (benchmark y detalle de las fases), pero sus casillas no reflejan el
+> rediseño 1.1.
+
 > Fecha: 2026-11-28 · Base: [FUNCIONALIDADES.md](./FUNCIONALIDADES.md) (fases 1–7), [DESPLIEGUE.md](./DESPLIEGUE.md) y la especificación funcional inicial (no incluida en el repositorio).
 > Prioridad: **P0** bloquea el lanzamiento público · **P1** necesario para competir · **P2** diferenciador / mejora.
 > Esfuerzo: **S** ≤ 2 días · **M** 3–7 días · **L** 2–4 semanas.
@@ -67,8 +71,8 @@ _Objetivo: poder lanzar sin vergüenza ni riesgo._
 **8.1 Repositorio y CI (S, P0)**
 
 - [x] `git init`, `.gitignore` (`data/`, `.output/`, `*.log`, `.env`) y primer commit.
-- [x] GitHub Actions: `npm ci`, lint, `npm run build` y `npm test` en cada push y PR (pendiente: `nuxt typecheck`).
-- [x] ESLint (`@nuxt/eslint`) y Prettier. Pendiente: `typescript.strict` sin `any` y Dependabot.
+- [x] GitHub Actions: `npm ci`, lint, `nuxt typecheck`, `npm run build` y `npm test` en cada push y PR.
+- [x] ESLint (`@nuxt/eslint`) y Prettier. Tipos compartidos server/app (`shared/types/api.ts`) y sin `any` en la app. Pendiente: Dependabot.
 
 **8.2 Cuentas (M, P0)**
 
@@ -80,7 +84,7 @@ _Objetivo: poder lanzar sin vergüenza ni riesgo._
 
 **8.3 Seguridad y cumplimiento mínimo (M, P0)**
 
-- [ ] Cabeceras CSP, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` y `Permissions-Policy` en `server/middleware/security.ts`.
+- [x] Cabeceras CSP, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` y `Permissions-Policy` en `server/middleware/security.ts`.
 - [ ] Páginas legales: aviso legal, privacidad, cookies y términos (y DPA para quien contrata). Enlaces en el pie.
 - [ ] Banner de cookies solo si se añade analítica no esencial (con analítica sin cookies, como Plausible o Umami, no hace falta).
 - [ ] RGPD: exportar mis datos (JSON y ZIP), borrar la cuenta con anonimización (conservando el histórico de asistencia como "Exmiembro") y registrar consentimientos.
@@ -211,11 +215,11 @@ Cierra los huecos entre lo construido y la especificación.
 
 _Las limitaciones actuales están documentadas en DEPLOY.md: una sola instancia, rate limit en memoria y SQLite en un archivo._
 
-- [ ] **Backups continuos** con Litestream (SQLite → S3) y restauración probada en CI.
-- [ ] Ficheros (partituras, documentos, audio) en **almacenamiento de objetos** (S3, R2 o MinIO) con URLs firmadas; ahora mismo están en la base de datos o en disco.
+- [x] **Backups continuos** con Litestream (SQLite → S3/R2) en la imagen de producción; la CI restaura la réplica en cada PR. Cada mes, un workflow restaura la réplica real de producción y la verifica (integridad, tablas, frescura con un latido y muestra de archivos del bucket); plan de recuperación en DESPLIEGUE §8.2.
+- [x] Ficheros (partituras y documentos) en **almacenamiento de objetos** (S3, R2 o MinIO) con URLs firmadas, migración de los que había en la BD y borrado en cascada. El audio llegará con el repertorio avanzado.
 - [ ] Capa de datos que permita **migrar a PostgreSQL** cuando haga falta (más de 500 agrupaciones o varias instancias): migraciones versionadas y consultas aisladas por `group_id`.
 - [ ] Rate limit y cola de trabajos compartidos (Redis, o una tabla en Postgres) para poder escalar horizontalmente.
-- [ ] Observabilidad: Sentry (frontend y backend), logs estructurados con `requestId`, métricas (OpenTelemetry), alertas de colas de email y push atascadas.
+- [x] Observabilidad: Sentry o GlitchTip (servidor y navegador, sin datos personales), logs JSON con `requestId` y alertas de colas de email y push atascadas. Pendiente: métricas (OpenTelemetry).
 - [ ] Rendimiento: presupuesto de bundle, carga diferida de módulos pesados (StageEditor, visor PDF), caché HTTP de recursos y paginación con cursor en todas las tablas.
 - [ ] Entornos _staging_ y producción, despliegue con un clic y migraciones automáticas.
 
@@ -261,7 +265,7 @@ Para el **lanzamiento público** bastan F8, F9, F10 y la parte 11.1–11.2 de F1
 ## 6. Decisiones abiertas
 
 1. **Librería de UI**: Nuxt UI + Tailwind (más rápido) o componentes propios (más ligero). Se recomienda Nuxt UI.
-2. **Base de datos**: seguir con SQLite + Litestream hasta tener tracción, o migrar ya a Postgres. Se recomienda seguir con SQLite y dejar la capa preparada para migrar.
+2. **Base de datos**: ~~seguir con SQLite + Litestream o migrar ya a Postgres~~. **Decidido (dic. 2026):** producción en un VPS con Docker, SQLite y Litestream hacia R2/S3; la demo sigue en Vercel con Turso. La capa se mantiene preparada para migrar.
 3. **Marca**: nombre, dominio y registro de "Legato". Es un nombre muy genérico, así que conviene comprobar que esté disponible. Hay que evitar cualquier parecido visual o textual con Glissandoo.
 4. **Analítica**: Plausible o Umami (sin cookies) frente a otra con banner.
 5. **App nativa**: publicar ya con Capacitor o esperar a que la PWA cubra los casos (push en iOS 16.4+).
