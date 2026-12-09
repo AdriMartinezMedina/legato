@@ -44,7 +44,14 @@ export async function startServer({ port, name, env = {}, keepDb = false }) {
   let n = 0
   let conn
   /** Acceso directo a la BD del servidor (para preparar estados que la API no expone). */
-  const sql = () => (conn ??= new DatabaseSync(db))
+  const sql = () => {
+    if (!conn) {
+      conn = new DatabaseSync(db)
+      // El servidor escribe a la vez (colas en segundo plano): esperar en vez de fallar con SQLITE_BUSY
+      conn.exec('PRAGMA busy_timeout = 5000')
+    }
+    return conn
+  }
   /** Registra un usuario. Por defecto con el email ya verificado, como si hubiera abierto el enlace. */
   async function user(name, { verified = true } = {}) {
     const email = `${name.toLowerCase()}${++n}@t.es`

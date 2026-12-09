@@ -359,6 +359,8 @@ export function useDb(): Db {
     ['notify_email', 'INTEGER NOT NULL DEFAULT 1'],
     ['ical_token', 'TEXT'],
     ['notify_push', 'INTEGER NOT NULL DEFAULT 1'],
+    // Excepciones por categoría y canal (ver notifyprefs.ts)
+    ['notify_prefs', "TEXT NOT NULL DEFAULT '{}'"],
   ]) {
     if (!userCols.includes(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`)
   }

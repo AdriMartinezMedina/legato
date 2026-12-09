@@ -85,6 +85,7 @@ Limitaciones: la "IA" de colocación es una heurística; las apps nativas y el p
   - **Cambiar la contraseña** exige la actual (5 intentos cada 15 min), cierra las demás sesiones y avisa por email.
   - **Cambiar el email** exige la contraseña. El enlace llega a la dirección nueva (`/confirm-email`, 24 h) y se avisa a la antigua al pedirlo y al aplicarlo. El enlace va ligado al email y a la contraseña actuales: cambiar la contraseña lo anula. Sin transporte de email el cambio es inmediato.
   - **Sesiones**: lista de dispositivos (navegador y sistema, fecha de entrada), cerrar una o todas las demás. Las sesiones se identifican con un hash, nunca con el token de la cookie.
+- **Preferencias de aviso** (Mi cuenta → Avisos): matriz por categoría (eventos, recordatorios, comunicados, bolsa de músicos y sociedad) y canal (app, email y push). Por defecto todo está activado y solo se guardan las excepciones (`users.notify_prefs`). Los interruptores generales de email y push siguen mandando sobre la matriz. Sin «App», el aviso no aparece en la campana. API: `PUT /api/account/preferences` con `{ channels: { events: { push: false } } }`.
 
 ## Datos de ejemplo
 
@@ -97,5 +98,5 @@ Acceso: `admin@legato.demo` (administradora), `luis@legato.demo`, `carmen@legato
 - Transportes SMTP (`nodemailer`), Resend, Postmark, webhook y log, con reintentos (5) desde la cola `email_outbox`.
 - Plantilla HTML con la marca y versión en texto plano; el remitente muestra el nombre de la agrupación.
 - Baja con un clic (`List-Unsubscribe`, RFC 8058) en avisos y comunicados, con enlace firmado y página `/unsubscribe`
-  que pide confirmación. En avisos desactiva el email del usuario; en comunicados de la sociedad, solo los de esa
+  que pide confirmación. En avisos desactiva solo esa categoría por email (los enlaces antiguos, todos los avisos por email); en comunicados de la sociedad, solo los de esa
   sociedad (la junta lo ve como «Sin comunicados»).
