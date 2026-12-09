@@ -32,5 +32,14 @@ export default defineEventHandler(async (event) => {
     )
     created++
   }
+  if (created)
+    audit(event, {
+      groupId: m.group_id,
+      area: 'payments',
+      action: 'payment.generate',
+      entity: 'event',
+      entityId: eventId,
+      summary: `${created} cobros generados para «${ev.title}» (${fmtMoney(b.amount, b.currency)} c/u)`,
+    })
   return { data: { created } }
 })

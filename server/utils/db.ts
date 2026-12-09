@@ -321,6 +321,13 @@ export function useDb(): Db {
     );
     CREATE INDEX IF NOT EXISTS ix_password_resets_user ON password_resets(user_id);
     CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+      area TEXT NOT NULL, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, summary TEXT NOT NULL,
+      before TEXT, after TEXT, actor_user_id TEXT, actor_name TEXT, actor_email TEXT, via TEXT NOT NULL, ip TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS ix_audit_group ON audit_log(group_id, created_at DESC);
   `)
   for (const [table, col, def] of [
     ['groups', 'referral_code', 'TEXT'],

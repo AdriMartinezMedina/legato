@@ -21,5 +21,19 @@ export default defineEventHandler(async (event) => {
     b.active === undefined ? p.active : Number(b.active),
     id,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.plan.update',
+    entity: 'fee_plan',
+    entityId: id,
+    summary: `Plan de cuota editado: ${b.name ?? p.name}`,
+    before: pick(p, ['name', 'amount_cents', 'active']),
+    after: {
+      name: b.name ?? p.name,
+      amount_cents: b.amountCents ?? p.amount_cents,
+      active: b.active === undefined ? p.active : Number(b.active),
+    },
+  })
   return { data: { id } }
 })

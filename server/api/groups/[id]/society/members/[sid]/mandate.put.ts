@@ -26,5 +26,14 @@ export default defineEventHandler(async (event) => {
     b.signedAt ?? today(),
     b.reference,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.mandate.set',
+    entity: 'society_member',
+    entityId: s.id,
+    summary: `Mandato SEPA registrado: ${s.full_name}`,
+    after: { iban: b.iban, holder: b.holder ?? s.full_name, signed_at: b.signedAt ?? today() },
+  })
   return { data: r }
 })

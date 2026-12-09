@@ -94,6 +94,7 @@ const pages = () => ({
     `/groups/${gid}/inventory`,
     `/groups/${gid}/offers`,
     `/groups/${gid}/society`,
+    `/groups/${gid}/audit`,
     `/groups/${gid}/billing`,
   ],
   musician: ['/offers', '/portal', `/groups/${gid}`, `/groups/${gid}/events/${eid}`],

@@ -30,6 +30,15 @@ export default defineEventHandler(async (event) => {
     b.paid ? new Date().toISOString() : null,
   )
   logSociety(m.group_id, s.id, 'cobro', `${b.concept} (${(b.amountCents / 100).toFixed(2)} €)`)
+  audit(event, {
+    groupId: m.group_id,
+    area: 'payments',
+    action: 'society.payment.create',
+    entity: 'society_payment',
+    entityId: id,
+    summary: `Cobro creado a ${s.full_name}: ${b.concept} (${fmtMoney(b.amountCents / 100)})`,
+    after: { concept: b.concept, amount_cents: b.amountCents, method: b.method, paid: b.paid },
+  })
   setResponseStatus(event, 201)
   return { data: { id } }
 })

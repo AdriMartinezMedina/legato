@@ -88,6 +88,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_SECRET`                                                         | Firma de los enlaces de baja                                                            | se genera y guarda en la BD                |
 | `LEGATO_ENCRYPTION_KEY`                                                 | Clave AES-256 de los datos bancarios (ver §8)                                           | se genera y guarda en la BD                |
 | `LEGATO_ENCRYPTION_KEYS_OLD`                                            | Claves anteriores, separadas por comas, solo para descifrar tras una rotación           | —                                          |
+| `LEGATO_AUDIT_DAYS`                                                     | Días que se conserva el registro de actividad                                           | 730                                        |
 | `LEGATO_MAIL_FROM`                                                      | Remitente                                                                               | `Legato <no-reply@legato.local>`           |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                                             | sin facturación                            |
 | `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)                                  | heurística                                 |

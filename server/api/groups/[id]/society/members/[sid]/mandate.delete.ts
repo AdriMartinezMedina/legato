@@ -6,6 +6,14 @@ export default defineEventHandler((event) => {
     s.id,
   )
   logSociety(m.group_id, s.id, 'mandato', 'Mandato revocado')
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.mandate.revoke',
+    entity: 'society_member',
+    entityId: s.id,
+    summary: `Mandato SEPA revocado: ${s.full_name}`,
+  })
   setResponseStatus(event, 204)
   return null
 })

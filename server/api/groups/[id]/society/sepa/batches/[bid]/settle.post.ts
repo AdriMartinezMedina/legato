@@ -39,5 +39,13 @@ export default defineEventHandler(async (event) => {
     )
   }
   run(`UPDATE sepa_batches SET status = 'settled' WHERE id = ?`, batch.id)
+  audit(event, {
+    groupId: m.group_id,
+    area: 'payments',
+    action: 'society.sepa.settle',
+    entity: 'sepa_batch',
+    entityId: batch.id,
+    summary: `Remesa ${batch.msg_id} liquidada: ${pays.length - failed.size} cobrados, ${failed.size} devueltos`,
+  })
   return { data: { paid: pays.length - failed.size, failed: failed.size } }
 })

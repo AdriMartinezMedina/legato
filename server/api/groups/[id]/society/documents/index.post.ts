@@ -57,6 +57,14 @@ export default defineEventHandler(async (event) => {
     file.data,
   )
 
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.document.create',
+    entity: 'society_document',
+    entityId: id,
+    summary: `Documento subido: ${title} (${visibility})`,
+  })
   setResponseStatus(event, 201)
 
   return { data: { id, title, kind, visibility, filename, size: file.data.length } }

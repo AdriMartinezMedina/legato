@@ -24,6 +24,14 @@ export default defineEventHandler(async (event) => {
     b.type === 'select' ? JSON.stringify(b.options) : null,
     one('SELECT COUNT(*) AS n FROM member_fields WHERE group_id = ?', m.group_id)!.n,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.field.create',
+    entity: 'member_field',
+    entityId: id,
+    summary: `Campo personalizado creado: ${b.label}`,
+  })
   setResponseStatus(event, 201)
   return { data: { id } }
 })

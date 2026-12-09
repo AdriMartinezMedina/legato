@@ -73,6 +73,14 @@ export default defineEventHandler(async (event) => {
     run(`UPDATE sepa_mandates SET sequence = 'RCUR' WHERE id = ?`, r.mandate_id)
     logSociety(m.group_id, r.society_member_id, 'remesa', `Incluido en la remesa ${msgId}`)
   }
+  audit(event, {
+    groupId: m.group_id,
+    area: 'payments',
+    action: 'society.sepa.batch',
+    entity: 'sepa_batch',
+    entityId: batchId,
+    summary: `Remesa SEPA ${msgId}: ${usable.length} cobros, ${fmtMoney(total / 100)}, cargo el ${b.collectionDate}`,
+  })
   setResponseStatus(event, 201)
   return { data: { id: batchId, msgId, count: usable.length, totalCents: total, skipped } }
 })

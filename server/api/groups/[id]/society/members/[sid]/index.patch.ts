@@ -89,5 +89,36 @@ export default defineEventHandler(async (event) => {
     left,
     s.id,
   )
-  return { data: serializeSocio(loadSocio(m.group_id, s.id)) }
+  const updated = loadSocio(m.group_id, s.id)
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.member.update',
+    entity: 'society_member',
+    entityId: s.id,
+    summary: `Socio editado: ${updated.full_name}`,
+    before: pick(s, [
+      'full_name',
+      'email',
+      'phone',
+      'nif',
+      'address',
+      'status',
+      'fee_plan_id',
+      'membership_id',
+      'custom',
+    ]),
+    after: pick(updated, [
+      'full_name',
+      'email',
+      'phone',
+      'nif',
+      'address',
+      'status',
+      'fee_plan_id',
+      'membership_id',
+      'custom',
+    ]),
+  })
+  return { data: serializeSocio(updated) }
 })

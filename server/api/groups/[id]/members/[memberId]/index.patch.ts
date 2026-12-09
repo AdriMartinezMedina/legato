@@ -62,5 +62,15 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'El grupo debe conservar al menos un propietario',
     })
   }
+  audit(event, {
+    groupId: me.group_id,
+    area: 'members',
+    action: 'member.permissions',
+    entity: 'membership',
+    entityId: memberId,
+    summary: `Rol o permisos cambiados: ${target.display_name}`,
+    before: { role: target.role, permissions: JSON.parse(target.permissions) },
+    after: { role, permissions },
+  })
   return { data: { id: memberId, role, permissions } }
 })
