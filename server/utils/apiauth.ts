@@ -2,7 +2,6 @@ import { createHash, randomBytes } from 'node:crypto'
 import type { H3Event } from 'h3'
 
 const RATE_LIMIT = Number(process.env.LEGATO_RATE_LIMIT || 120)
-const hits = new Map<string, { n: number; reset: number }>()
 
 export const hashKey = (k: string) => createHash('sha256').update(k).digest('hex')
 export const newApiKey = () => 'lg_' + randomBytes(24).toString('hex')
@@ -50,11 +49,10 @@ export function authenticateApi(event: H3Event, needWrite: boolean) {
     throw createError({ statusCode: 401, statusMessage: 'Credencial no válida o caducada' })
   }
 
-  const now = Date.now()
-  const h = hits.get(row.id)
-  if (!h || h.reset < now) hits.set(row.id, { n: 1, reset: now + 60_000 })
-  else if (++h.n > RATE_LIMIT) {
-    setHeader(event, 'retry-after', Math.ceil((h.reset - now) / 1000))
+  // Compartido entre instancias (server/utils/throttle.ts)
+  const h = hit(`api:${row.id}`, RATE_LIMIT, 60_000)
+  if (!h.ok) {
+    setHeader(event, 'retry-after', Math.ceil(h.retryAfterMs / 1000))
     throw createError({ statusCode: 429, statusMessage: 'Demasiadas peticiones' })
   }
   const level = isOauth ? scopeToLevel(row.scope) : row.scope

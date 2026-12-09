@@ -265,12 +265,14 @@ export async function flushPush(limit = 100) {
   let sent = 0
   try {
     run(
-      `DELETE FROM push_outbox WHERE status != 'pending' AND created_at < datetime('now', '-7 days')`,
+      `DELETE FROM push_outbox WHERE status IN ('sent', 'failed') AND created_at < datetime('now', '-7 days')`,
     )
+    releaseStaleClaims('push_outbox')
     for (const m of all(
       `SELECT * FROM push_outbox WHERE status = 'pending' ORDER BY created_at LIMIT ?`,
       limit,
     )) {
+      if (!claimOutbox('push_outbox', m.id)) continue
       const ok = await pushToUser(m.user_id, {
         title: m.title,
         body: m.body ?? undefined,

@@ -54,7 +54,9 @@ docs/                     Esta documentación
 - **SQLite embebido.** Sin servidor de BD ni ORM: menos piezas y arranque instantáneo. Con archivo local, **una sola
   instancia**. Para escalar (o en Vercel, que reparte entre instancias), `LEGATO_DB` admite una URL de **Turso**: el
   cliente `libsql` tiene la misma API síncrona que `node:sqlite`, así que solo cambia `open()` en
-  `server/utils/db.ts`. El rate limit sigue en memoria de cada instancia.
+  `server/utils/db.ts`. Los límites de peticiones (`rate_limits`), el turno de las tareas (`job_leases`) y la reclamación
+  de mensajes de las colas viven en la BD (`server/utils/throttle.ts` y `leases.ts`), así que se comparten entre
+  instancias.
 - **Migraciones idempotentes en código.** `useDb()` crea las tablas con `CREATE TABLE IF NOT EXISTS` y añade
   columnas nuevas al arrancar; no hay paso manual de migración.
 - **Colas en BD.** Emails (`email_outbox`) y push (`push_outbox`) se encolan en la misma transacción que el cambio y
