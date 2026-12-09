@@ -4,6 +4,7 @@ export function useAuth() {
     email: string
     name: string
     emailVerified?: boolean
+    parentalConsentPending?: boolean
   } | null>('user', () => null)
   const headers = useRequestHeaders(['cookie'])
 

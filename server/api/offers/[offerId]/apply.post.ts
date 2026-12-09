@@ -1,5 +1,6 @@
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
+  requireParentalConsent(user)
   const offerId = getRouterParam(event, 'offerId')!
   const b = await parseBody(event, applySchema)
   const o = one('SELECT group_id, status, deadline_at FROM offers WHERE id = ?', offerId)

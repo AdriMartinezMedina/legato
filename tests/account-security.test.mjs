@@ -139,7 +139,7 @@ test('el email nuevo puede haberse ocupado mientras tanto', async () => {
   )
   await s.api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Intrusa', email: 'flor.otra@t.es', password: 'password1' },
+    body: { name: 'Intrusa', email: 'flor.otra@t.es', password: 'password1', acceptTerms: true },
   })
   assert.equal((await post('/api/account/email/confirm', undefined, { token })).status, 409)
 })
@@ -217,7 +217,12 @@ test('sin transporte el email cambia al momento, y en la demo no se tocan las cu
 
     const reg = await d.api('/api/auth/register', {
       method: 'POST',
-      body: { name: 'Demo', email: 'admin@legato.demo', password: 'legato-demo' },
+      body: {
+        name: 'Demo',
+        email: 'admin@legato.demo',
+        password: 'legato-demo',
+        acceptTerms: true,
+      },
     })
     for (const [path, body] of [
       ['/api/account/password', { currentPassword: 'legato-demo', newPassword: 'otra-clave-1' }],

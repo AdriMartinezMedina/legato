@@ -9,6 +9,9 @@
         </button>
       </div>
     </div>
+    <p v-if="useRoute().query.deleted" class="notice notice--success" role="status">
+      <AppIcon name="check" />Tu cuenta se ha borrado. Gracias por usar Legato.
+    </p>
     <form class="stack" @submit.prevent="submit">
       <div class="field">
         <label for="login-email">Email</label>

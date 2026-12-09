@@ -1,10 +1,33 @@
 import { z } from 'zod'
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8).max(200),
-})
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100),
+    email: z.string().trim().toLowerCase().email(),
+    password: z.string().min(8).max(200),
+    acceptTerms: z.literal(true, {
+      message: 'Debes aceptar los términos y la política de privacidad',
+    }),
+    // Menor de 14 años: hace falta la autorización de su madre, padre o tutor
+    minor: z.boolean().default(false),
+    guardianName: z.string().trim().min(2).max(100).optional(),
+    guardianEmail: z.string().trim().toLowerCase().email().optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.minor) return
+    if (!v.guardianName || !v.guardianEmail)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guardianEmail'],
+        message: 'Indica el nombre y el email de tu madre, padre o tutor',
+      })
+    else if (v.guardianEmail === v.email)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guardianEmail'],
+        message: 'El email del tutor debe ser distinto del tuyo',
+      })
+  })
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),

@@ -60,11 +60,31 @@ test('distanceMeters', () => {
 
 test('schemas de entrada', () => {
   assert.equal(
-    registerSchema.parse({ name: ' Ana ', email: ' ANA@X.ES ', password: 'password1' }).email,
+    registerSchema.parse({
+      name: ' Ana ',
+      email: ' ANA@X.ES ',
+      password: 'password1',
+      acceptTerms: true,
+    }).email,
     'ana@x.es',
   )
   assert.equal(
     registerSchema.safeParse({ name: 'a', email: 'a@x.es', password: 'short' }).success,
+    false,
+  )
+  // sin aceptar los términos, o menor sin datos del tutor
+  assert.equal(
+    registerSchema.safeParse({ name: 'a', email: 'a@x.es', password: 'password1' }).success,
+    false,
+  )
+  assert.equal(
+    registerSchema.safeParse({
+      name: 'a',
+      email: 'a@x.es',
+      password: 'password1',
+      acceptTerms: true,
+      minor: true,
+    }).success,
     false,
   )
   assert.equal(

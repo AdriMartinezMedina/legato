@@ -57,7 +57,7 @@ export async function startServer({ port, name, env = {}, keepDb = false }) {
     const email = `${name.toLowerCase()}${++n}@t.es`
     const r = await api('/api/auth/register', {
       method: 'POST',
-      body: { name, email, password: 'password1' },
+      body: { name, email, password: 'password1', acceptTerms: true },
     })
     if (verified)
       sql()
