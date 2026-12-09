@@ -67,34 +67,61 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 
 ## 4. Variables de entorno
 
-| Variable                                                                | Descripción                                                                             | Por defecto                      |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------- |
-| `LEGATO_DB`                                                             | Ruta del archivo SQLite, o URL `libsql://` / `https://` de Turso o sqld                 | `./data/legato.db`               |
-| `LEGATO_DB_TOKEN`                                                       | Token de la BD remota. Alternativas: `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (mandan) | —                                |
-| `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                                           | `http://localhost:3000`          |
-| `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                                        | `1` en producción                |
-| `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                                        | desactivado                      |
-| `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                                            | desactivado                      |
-| `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                              | 120                              |
-| `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                                               | 10                               |
-| `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                                       | 30                               |
-| `LEGATO_RESET_LIMIT`                                                    | Emails de recuperación de contraseña/hora/email (×4 por IP)                             | 5                                |
-| `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                                        | 10                               |
-| `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                                     | activo                           |
-| `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                                | desactivado                      |
-| `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text`)                                 | sin envío                        |
-| `LEGATO_MAIL_TRANSPORT`                                                 | `log` vuelca los emails al log                                                          | —                                |
-| `LEGATO_MAIL_FROM`                                                      | Remitente                                                                               | `Legato <no-reply@legato.local>` |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                                             | sin facturación                  |
-| `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)                                  | heurística                       |
-| `LEGATO_VAPID_PUBLIC` / `LEGATO_VAPID_PRIVATE` / `LEGATO_VAPID_SUBJECT` | Claves Web Push (`subject` = `mailto:…`)                                                | se generan y guardan en la BD    |
-| `LEGATO_FCM_SERVICE_ACCOUNT`                                            | JSON (o ruta) de la cuenta de servicio de Firebase para push nativo                     | sin push nativo                  |
+| Variable                                                                | Descripción                                                                             | Por defecto                                |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `LEGATO_DB`                                                             | Ruta del archivo SQLite, o URL `libsql://` / `https://` de Turso o sqld                 | `./data/legato.db`                         |
+| `LEGATO_DB_TOKEN`                                                       | Token de la BD remota. Alternativas: `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (mandan) | —                                          |
+| `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                                           | `http://localhost:3000`                    |
+| `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                                        | `1` en producción                          |
+| `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                                        | desactivado                                |
+| `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                                            | desactivado                                |
+| `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                              | 120                                        |
+| `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                                               | 10                                         |
+| `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                                       | 30                                         |
+| `LEGATO_RESET_LIMIT`                                                    | Emails de recuperación de contraseña/hora/email (×4 por IP)                             | 5                                          |
+| `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                                        | 10                                         |
+| `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                                     | activo                                     |
+| `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                                | desactivado                                |
+| `LEGATO_MAIL_TRANSPORT`                                                 | `smtp`, `resend`, `postmark`, `webhook` o `log` (ver §5)                                | `webhook` si hay webhook; si no, sin envío |
+| `LEGATO_SMTP_URL` / `LEGATO_RESEND_KEY` / `LEGATO_POSTMARK_TOKEN`       | Credenciales del transporte elegido                                                     | —                                          |
+| `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text,html,headers`)                    | —                                          |
+| `LEGATO_SECRET`                                                         | Firma de los enlaces de baja                                                            | se genera y guarda en la BD                |
+| `LEGATO_MAIL_FROM`                                                      | Remitente                                                                               | `Legato <no-reply@legato.local>`           |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                                             | sin facturación                            |
+| `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)                                  | heurística                                 |
+| `LEGATO_VAPID_PUBLIC` / `LEGATO_VAPID_PRIVATE` / `LEGATO_VAPID_SUBJECT` | Claves Web Push (`subject` = `mailto:…`)                                                | se generan y guardan en la BD              |
+| `LEGATO_FCM_SERVICE_ACCOUNT`                                            | JSON (o ruta) de la cuenta de servicio de Firebase para push nativo                     | sin push nativo                            |
 
 Push web: necesita HTTPS y que el servidor salga a Internet hacia los servicios push de los navegadores. Si cambias las claves VAPID, los usuarios deberán reactivar las notificaciones. No definas `LEGATO_PUSH_ALLOW_HTTP` en producción (solo tests).
 
 ## 5. Email
 
-Legato no habla SMTP: entrega cada email a un webhook (`LEGATO_MAIL_WEBHOOK`) con `{from,to,subject,text}`. Conéctalo a tu proveedor (Resend, Mailgun, SES, un pequeño relé propio…). Mientras no haya webhook los emails quedan en la bandeja de salida de la base de datos.
+Los emails se encolan en `email_outbox` y los envía el planificador (o `POST /api/jobs/run`) con el transporte de
+`LEGATO_MAIL_TRANSPORT`:
+
+| Transporte | Variables                                                                                                                    | Notas                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `smtp`     | `LEGATO_SMTP_URL` (`smtps://usuario:clave@smtp.ejemplo.com:465` o `smtp://…:587` con STARTTLS)                               | Cualquier proveedor: OVH, Google Workspace, SES, Mailgun… Usa `nodemailer`                                |
+| `resend`   | `LEGATO_RESEND_KEY`                                                                                                          | API HTTP de Resend                                                                                        |
+| `postmark` | `LEGATO_POSTMARK_TOKEN`, opcionales `LEGATO_POSTMARK_STREAM` (`outbound`) y `LEGATO_POSTMARK_BROADCAST_STREAM` (`broadcast`) | Los avisos y comunicados van por el stream de envíos masivos                                              |
+| `webhook`  | `LEGATO_MAIL_WEBHOOK`                                                                                                        | POST JSON `{from,to,subject,text,html,headers}`. Es el valor por defecto si solo está definido el webhook |
+| `log`      | —                                                                                                                            | Solo escribe destinatario y asunto en el log (desarrollo y tests)                                         |
+
+Sin transporte, los emails se quedan en la cola. Cada email lleva **HTML con la marca y versión en texto plano**. Hay
+tres tipos:
+
+- **De cuenta** (recuperar contraseña…): sin enlace de baja.
+- **Avisos** de la agrupación: el remitente es `"Nombre de la agrupación vía Legato" <dirección de LEGATO_MAIL_FROM>`.
+  Llevan `List-Unsubscribe` y `List-Unsubscribe-Post` (baja con un clic, RFC 8058, que Gmail y Yahoo exigen a quien
+  envía en volumen). La baja desactiva los avisos por email del usuario.
+- **Comunicados de la sociedad** a sus socios: igual, pero la baja solo afecta a esa sociedad (`email_opt_out` del
+  socio, visible para la junta y que se reinicia si cambia el email).
+
+Los enlaces de baja van firmados con HMAC usando `LEGATO_SECRET`. Si no se define, se genera uno y se guarda en la BD
+(tabla `app_config`); en producción conviene fijarlo. Tras 5 fallos un email pasa a `failed` con el error guardado.
+
+**Entregabilidad:** usa un dominio propio en `LEGATO_MAIL_FROM` y configura **SPF, DKIM y DMARC** según tu proveedor.
+Sin ellos, los avisos acaban en spam.
 
 ## 6. Tareas programadas
 
@@ -138,7 +165,8 @@ Con Docker: `docker compose exec legato node -e "const {DatabaseSync}=require('n
 - [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
 - [ ] Volumen persistente para `LEGATO_DB` y copia diaria probada
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
-- [ ] Webhook de email configurado y probado
+- [ ] Transporte de email configurado y probado, con SPF, DKIM y DMARC en el dominio del remitente
+- [ ] `LEGATO_SECRET` largo y aleatorio
 - [ ] Stripe en modo live con webhook verificado (si cobras)
 - [ ] Una sola instancia en ejecución
 - [ ] `npm run build && npm test` en verde antes de cada despliegue

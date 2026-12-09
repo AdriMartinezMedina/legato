@@ -77,7 +77,15 @@
           <tbody>
             <tr v-for="m in shown" :key="m.id">
               <td class="primary-cell">{{ m.fullName }}</td>
-              <td data-label="Email" class="cell-wrap">{{ m.email }}</td>
+              <td data-label="Email" class="cell-wrap">
+                {{ m.email }}
+                <span
+                  v-if="m.emailOptOut"
+                  class="badge"
+                  title="Se dio de baja de los comunicados por email"
+                  >Sin comunicados</span
+                >
+              </td>
               <td data-label="Cuota">{{ m.feePlanName || '—' }}</td>
               <td data-label="Estado"><StatusBadge kind="societyMember" :value="m.status" /></td>
               <td data-label="Pago">

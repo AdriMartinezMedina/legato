@@ -21,10 +21,10 @@ after(() => {
 function lastToken(email) {
   const m = db
     .prepare(
-      `SELECT body FROM email_outbox WHERE to_email = ? AND subject LIKE '%contraseña%' ORDER BY rowid DESC LIMIT 1`,
+      `SELECT action_url FROM email_outbox WHERE to_email = ? AND subject LIKE '%contraseña%' ORDER BY rowid DESC LIMIT 1`,
     )
     .get(email)
-  return m?.body.match(/https:\/\/legato\.test\/reset-password\?token=([a-f0-9]{64})/)?.[1]
+  return m?.action_url?.match(/^https:\/\/legato\.test\/reset-password\?token=([a-f0-9]{64})$/)?.[1]
 }
 
 const forgot = (email, headers) =>

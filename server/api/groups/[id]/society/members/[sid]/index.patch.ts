@@ -72,9 +72,11 @@ export default defineEventHandler(async (event) => {
     logSociety(m.group_id, s.id, 'vinculo', membershipId ? 'Vinculado a músico' : 'Desvinculado')
 
   run(
-    `UPDATE society_members SET full_name = ?, email = ?, phone = ?, nif = ?, address = ?, fee_plan_id = ?, status = ?, membership_id = ?, user_id = ?, custom = ?, joined_at = ?, left_at = ? WHERE id = ?`,
+    `UPDATE society_members SET full_name = ?, email = ?, email_opt_out = ?, phone = ?, nif = ?, address = ?, fee_plan_id = ?, status = ?, membership_id = ?, user_id = ?, custom = ?, joined_at = ?, left_at = ? WHERE id = ?`,
     b.fullName ?? s.full_name,
     b.email ?? s.email,
+    // Un email nuevo no hereda la baja del anterior
+    b.email !== undefined && b.email !== s.email ? 0 : s.email_opt_out,
     b.phone === undefined ? s.phone : b.phone || null,
     b.nif === undefined ? s.nif : b.nif || null,
     b.address === undefined ? s.address : b.address || null,

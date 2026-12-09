@@ -18,19 +18,19 @@ export default defineEventHandler(async (event) => {
   const u = one<{ id: string; name: string }>('SELECT id, name FROM users WHERE email = ?', email)
   if (u) {
     const token = createPasswordReset(u.id)
-    const link = `${baseUrl()}/reset-password?token=${token}`
-    run(
-      'INSERT INTO email_outbox (id, to_email, subject, body) VALUES (?,?,?,?)',
-      uid(),
-      email,
-      'Restablece tu contraseña de Legato',
-      [
+    enqueueEmail({
+      to: email,
+      subject: 'Restablece tu contraseña de Legato',
+      text: [
         `Hola, ${u.name}:`,
-        'Hemos recibido una solicitud para restablecer la contraseña de tu cuenta de Legato.',
-        `Abre este enlace para elegir una nueva (caduca en 1 hora y solo sirve una vez):\n${link}`,
+        'Hemos recibido una solicitud para restablecer la contraseña de tu cuenta de Legato. El enlace caduca en 1 hora y solo sirve una vez.',
         'Si no lo has pedido tú, ignora este mensaje: tu contraseña no cambiará.',
       ].join('\n\n'),
-    )
+      action: {
+        label: 'Elegir una contraseña nueva',
+        url: `${baseUrl()}/reset-password?token=${token}`,
+      },
+    })
   }
   return { data: { ok: true } }
 })

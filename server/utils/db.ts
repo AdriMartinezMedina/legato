@@ -320,9 +320,17 @@ export function useDb(): Db {
       expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS ix_password_resets_user ON password_resets(user_id);
+    CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `)
   for (const [table, col, def] of [
     ['groups', 'referral_code', 'TEXT'],
+    // Email: tipo (transactional | notification | society), botón, nombre del remitente y baja
+    ['email_outbox', 'kind', "TEXT NOT NULL DEFAULT 'transactional'"],
+    ['email_outbox', 'action_url', 'TEXT'],
+    ['email_outbox', 'action_label', 'TEXT'],
+    ['email_outbox', 'sender_name', 'TEXT'],
+    ['email_outbox', 'unsubscribe', 'TEXT'],
+    ['society_members', 'email_opt_out', 'INTEGER NOT NULL DEFAULT 0'],
     ['score_files', 'classification_source', 'TEXT'],
     ['score_files', 'classification_confidence', 'REAL'],
   ]) {
