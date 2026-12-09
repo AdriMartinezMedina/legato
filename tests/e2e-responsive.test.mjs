@@ -59,6 +59,7 @@ const privatePaths = () => [
   `/groups/${gid}/inventory`,
   `/groups/${gid}/offers`,
   `/groups/${gid}/society`,
+  `/groups/${gid}/audit`,
   `/groups/${gid}/billing`,
   `/groups/${gid}/events/${eid}`,
 ]

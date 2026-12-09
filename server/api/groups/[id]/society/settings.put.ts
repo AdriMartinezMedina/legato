@@ -35,5 +35,16 @@ export default defineEventHandler(async (event) => {
     next.welcome,
     m.group_id,
   )
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.settings.update',
+    entity: 'society_settings',
+    summary: b.creditorIban
+      ? 'Ajustes de la sociedad actualizados (IBAN del acreedor cambiado)'
+      : 'Ajustes de la sociedad actualizados',
+    before: pick(cur, ['creditor_name', 'creditor_id', 'public_signup', 'welcome']),
+    after: pick(next, ['creditor_name', 'creditor_id', 'public_signup', 'welcome']),
+  })
   return { data: { ok: true } }
 })

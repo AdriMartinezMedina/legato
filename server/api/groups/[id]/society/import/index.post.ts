@@ -115,6 +115,14 @@ export default defineEventHandler(async (event) => {
       if (v.iban) createMandate(m.group_id, id, v.iban, v.name, v.joined || today())
     }
   }
+  if (!dryRun && !errors.length && valid.length)
+    audit(event, {
+      groupId: m.group_id,
+      area: 'society',
+      action: 'society.import',
+      entity: 'society_member',
+      summary: `Importación CSV: ${valid.length} socios dados de alta`,
+    })
   return {
     data: {
       dryRun,

@@ -35,5 +35,13 @@ export default defineEventHandler(async (event) => {
     )
     if (r.changes) created++
   }
+  if (created)
+    audit(event, {
+      groupId: m.group_id,
+      area: 'payments',
+      action: 'society.fees.generate',
+      entity: 'society_payment',
+      summary: `Cuotas del periodo ${b.period} generadas: ${created}`,
+    })
   return { data: { created, skipped: socios.length - created } }
 })

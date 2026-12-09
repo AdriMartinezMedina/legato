@@ -42,6 +42,7 @@ export function groupSections(group: any): GroupSection[] {
       to: `${base}/society`,
       show: hasSociety,
     },
+    { key: 'audit', label: 'Registro', icon: 'clock', to: `${base}/audit`, show: isOwner },
     { key: 'billing', label: 'Plan', icon: 'card', to: `${base}/billing`, show: isOwner },
   ]
   return all.filter((s) => s.show)

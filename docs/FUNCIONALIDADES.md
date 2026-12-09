@@ -38,6 +38,8 @@ Variables de entorno: `LEGATO_DB`, `LEGATO_SECURE_COOKIES`, `LEGATO_HSTS=1`, `LE
 
 Incluye: avisos in-app y por email (outbox), recordatorios automáticos, feed iCal personal, permisos parciales de admin, partituras PDF por instrumento, gestión de concesiones OAuth, endpoints v1/MCP ampliados.
 
+**Registro de actividad** (`/groups/:id/audit`, solo propietarios): quién cambió qué y cuándo en pagos y cobros, sociedad (ajustes, socios, mandatos, planes, remesas, importaciones, envíos, documentos y junta), roles y permisos, y borrados. Cada entrada guarda autor, email, IP, si fue desde la app o la API, y el antes/después de los campos cambiados (IBAN y secretos enmascarados). Se filtra por área, persona y fechas, se exporta a CSV y no se puede editar ni borrar por la API; se purga pasado `LEGATO_AUDIT_DAYS` (730 días).
+
 Limitaciones: límites de peticiones en memoria (no compartidos entre instancias).
 
 Tests: `npm run build; npm test` (unitarios, API, seguridad, funcionalidades y e2e responsive con Playwright; la primera vez ejecuta `npx playwright install chromium`).

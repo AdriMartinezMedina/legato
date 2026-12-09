@@ -41,6 +41,7 @@ export function purgeExpired() {
   run('DELETE FROM oauth_tokens WHERE refresh_expires_at < ?', Date.now())
   run(`DELETE FROM idempotency_keys WHERE created_at < datetime('now', '-1 day')`)
   run('DELETE FROM password_resets WHERE expires_at < ?', new Date().toISOString())
+  purgeAudit()
 }
 
 const RESET_TTL_MS = 3600_000

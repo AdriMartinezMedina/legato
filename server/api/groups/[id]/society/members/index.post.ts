@@ -42,6 +42,15 @@ export default defineEventHandler(async (event) => {
     b.status === 'active' ? 'Alta directa' : 'Pendiente de aprobación',
   )
   if (b.iban) createMandate(m.group_id, id, b.iban, b.fullName, b.mandateSignedAt ?? today())
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.member.create',
+    entity: 'society_member',
+    entityId: id,
+    summary: `Alta de socio: ${b.fullName}${b.iban ? ' (con mandato SEPA)' : ''}`,
+    after: { full_name: b.fullName, email: b.email, status: b.status, fee_plan_id: b.feePlanId },
+  })
   setResponseStatus(event, 201)
   return { data: serializeSocio(loadSocio(m.group_id, id)) }
 })

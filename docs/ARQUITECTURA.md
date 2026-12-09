@@ -61,6 +61,7 @@ docs/                     Esta documentación
 - **MCP sobre la API v1.** El servidor MCP (`POST /mcp`) no tiene lógica propia: traduce herramientas a llamadas v1, así
   que los permisos y validaciones son los mismos.
 - **Datos sensibles.** IBAN validados (mod-97) y enmascarados en la API; solo aparecen completos en el XML SEPA. En la BD, los IBAN y el XML de las remesas van cifrados con AES-256-GCM (`server/utils/fieldcrypto.ts`); los datos antiguos en claro se cifran solos al arrancar.
+- **Auditoría.** `server/utils/audit.ts` escribe en `audit_log` desde cada handler que cambia pagos, sociedad, permisos o borra datos (`audit(event, {...})`, con el diff antes/después y las claves sensibles enmascaradas). Solo hay lectura (`GET /api/groups/:id/audit`, propietarios); la purga va en `purgeExpired()`.
 
 ## Tests
 

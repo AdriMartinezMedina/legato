@@ -39,6 +39,14 @@ export default defineEventHandler(async (event) => {
       unsubscribe: `society:${s.id}`,
     })
   }
+  audit(event, {
+    groupId: m.group_id,
+    area: 'society',
+    action: 'society.mailing',
+    entity: 'society_mailing',
+    entityId: id,
+    summary: `Envío a socios: «${b.subject}» (${socios.length} destinatarios)`,
+  })
   setResponseStatus(event, 201)
   return { data: { id, recipients: socios.length } }
 })
