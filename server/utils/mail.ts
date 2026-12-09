@@ -62,12 +62,15 @@ const sign = (target: string) =>
 
 export const unsubscribeToken = (target: string) => `${target}.${sign(target)}`
 
-/** Devuelve el destinatario (`user:<id>` o `society:<id>`) si la firma es válida. */
+/**
+ * Devuelve el destinatario si la firma es válida: `user:<id>` (todos los avisos por email),
+ * `user:<id>:<categoría>` (solo esa categoría) o `society:<id>`.
+ */
 export function verifyUnsubscribeToken(token: string): string | null {
   const i = token.lastIndexOf('.')
   if (i < 1) return null
   const target = token.slice(0, i)
-  if (!/^(user|society):[\w-]{1,64}$/.test(target)) return null
+  if (!/^(user:[\w-]{1,64}(:[a-z]{1,20})?|society:[\w-]{1,64})$/.test(target)) return null
   const a = Buffer.from(token.slice(i + 1))
   const b = Buffer.from(sign(target))
   return a.length === b.length && timingSafeEqual(a, b) ? target : null
@@ -75,8 +78,12 @@ export function verifyUnsubscribeToken(token: string): string | null {
 
 /** Aplica la baja. Devuelve qué se ha desactivado, o null si el destinatario ya no existe. */
 export function applyUnsubscribe(target: string) {
-  const [type, id] = target.split(':') as ['user' | 'society', string]
+  const [type, id, cat] = target.split(':') as ['user' | 'society', string, string?]
   if (type === 'user') {
+    if (cat) {
+      if (!isNotifyCategory(cat) || !setNotifyPref(id, { [cat]: { email: false } })) return null
+      return { kind: 'notification' as const, category: NOTIFY_CATEGORIES[cat].label }
+    }
     const changed = run('UPDATE users SET notify_email = 0 WHERE id = ?', id).changes
     return changed ? { kind: 'notification' as const } : null
   }

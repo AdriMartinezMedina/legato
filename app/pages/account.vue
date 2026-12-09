@@ -78,6 +78,8 @@
             </p>
           </template>
         </div>
+
+        <NotifyMatrix v-if="prefs?.channels" :prefs="prefs" @changed="refreshPrefs" />
       </div>
     </section>
 

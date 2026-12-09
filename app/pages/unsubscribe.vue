@@ -6,6 +6,10 @@
         No recibirás más comunicados por email de <strong>{{ done.group }}</strong>. Si cambias de
         idea, pide a la junta que vuelva a darte de alta.
       </span>
+      <span v-else-if="done.category">
+        Ya no recibirás por email los avisos de <strong>{{ done.category }}</strong>. El resto de
+        avisos no cambia y puedes ajustarlos en <NuxtLink to="/account">Mi cuenta</NuxtLink>.
+      </span>
       <span v-else>
         Hemos desactivado los avisos por email. Seguirás viéndolos en la app y puedes volver a
         activarlos en <NuxtLink to="/account">Mi cuenta</NuxtLink>.
@@ -29,7 +33,11 @@
 <script setup lang="ts">
 const token = String(useRoute().query.t ?? '')
 const subtitle = 'Deja de recibir estos emails. Los avisos dentro de la app no cambian.'
-const done = ref<{ kind: 'notification' | 'society'; group?: string } | null>(null),
+const done = ref<{
+    kind: 'notification' | 'society'
+    group?: string
+    category?: string
+  } | null>(null),
   error = ref(''),
   busy = ref(false)
 async function confirm() {

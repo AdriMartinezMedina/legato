@@ -10,28 +10,38 @@ interface Note {
 export const baseUrl = () =>
   (process.env.LEGATO_BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
-/** Crea la notificación en la app y, si el usuario no lo ha desactivado, encola un email. */
+/**
+ * Crea el aviso en la app y encola push y email, cada canal según las preferencias del usuario
+ * para la categoría del aviso y los interruptores generales de la cuenta.
+ */
 export function notifyUsers(userIds: string[], n: Note) {
   const groupName = n.groupId
     ? one<{ name: string }>('SELECT display_name AS name FROM groups WHERE id = ?', n.groupId)?.name
     : undefined
   let pushQueued = false
+  const category = categoryOf(n.type)
   for (const userId of new Set(userIds)) {
-    const u = one('SELECT email, notify_email, email_verified_at FROM users WHERE id = ?', userId)
-    if (!u) continue
-    run(
-      'INSERT INTO notifications (id, user_id, group_id, type, title, body, link) VALUES (?,?,?,?,?,?,?)',
-      uid(),
+    const u = one(
+      'SELECT email, notify_email, notify_prefs, email_verified_at FROM users WHERE id = ?',
       userId,
-      n.groupId ?? null,
-      n.type,
-      n.title,
-      n.body ?? null,
-      n.link ?? null,
     )
-    if (queuePush(userId, { title: n.title, body: n.body, link: n.link })) pushQueued = true
+    if (!u) continue
+    const wants = (ch: NotifyChannel) => wantsNotify(u.notify_prefs, n.type, ch)
+    if (wants('app'))
+      run(
+        'INSERT INTO notifications (id, user_id, group_id, type, title, body, link) VALUES (?,?,?,?,?,?,?)',
+        uid(),
+        userId,
+        n.groupId ?? null,
+        n.type,
+        n.title,
+        n.body ?? null,
+        n.link ?? null,
+      )
+    if (wants('push') && queuePush(userId, { title: n.title, body: n.body, link: n.link }))
+      pushQueued = true
     // Solo a emails confirmados: evita escribir a direcciones mal tecleadas o ajenas
-    if (u.notify_email && (u.email_verified_at || !emailVerificationRequired())) {
+    if (u.notify_email && wants('email') && (u.email_verified_at || !emailVerificationRequired())) {
       enqueueEmail({
         to: u.email,
         subject: n.title,
@@ -39,7 +49,8 @@ export function notifyUsers(userIds: string[], n: Note) {
         kind: 'notification',
         action: n.link ? { label: 'Abrir en Legato', url: `${baseUrl()}${n.link}` } : undefined,
         senderName: groupName,
-        unsubscribe: `user:${userId}`,
+        // La baja del pie solo silencia esta categoría por email
+        unsubscribe: category ? `user:${userId}:${category}` : `user:${userId}`,
       })
     }
   }

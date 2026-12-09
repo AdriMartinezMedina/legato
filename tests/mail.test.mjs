@@ -128,10 +128,13 @@ test('los avisos salen por Resend con HTML, texto plano y remitente de la agrupa
   assert.match(b.text, /Abrir en Legato: https:\/\/legato\.test\/groups\//)
   assert.match(b.text, /Darte de baja: https:\/\/legato\.test\/unsubscribe\?t=/)
   assert.equal(b.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
-  assert.match(unsubscribeUrl(sent), /^https:\/\/legato\.test\/api\/email\/unsubscribe\?t=user%3A/)
+  assert.match(
+    unsubscribeUrl(sent),
+    /^https:\/\/legato\.test\/api\/email\/unsubscribe\?t=user%3A[\w-]+%3Acommunications\./,
+  )
 })
 
-test('la baja con un clic (RFC 8058) desactiva los avisos por email', async () => {
+test('la baja con un clic (RFC 8058) silencia por email solo esa categoría', async () => {
   const { musician, g, admin, sent } = await announce()
   const url = new URL(unsubscribeUrl(sent))
   const r = await s.api(url.pathname + url.search, {
@@ -141,8 +144,11 @@ test('la baja con un clic (RFC 8058) desactiva los avisos por email', async () =
   })
   assert.equal(r.status, 200)
   assert.equal(r.json.data.kind, 'notification')
+  assert.equal(r.json.data.category, 'Comunicados')
   const prefs = await s.api('/api/account/preferences', { cookie: musician.cookie })
-  assert.equal(prefs.json.data.notifyEmail, false)
+  assert.equal(prefs.json.data.notifyEmail, true, 'el resto de avisos por email sigue activo')
+  assert.deepEqual(prefs.json.data.channels.communications, { app: true, email: false, push: true })
+  assert.equal(prefs.json.data.channels.events.email, true)
 
   resend.requests.length = 0
   await s.api(`/api/groups/${g.id}/communications`, {
