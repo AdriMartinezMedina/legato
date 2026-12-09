@@ -27,3 +27,39 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
+
+  docker:
+    name: Imagen de producción y Litestream
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REPLICA: /tmp/legato-replica
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t legato:ci .
+      - name: Arranca con una réplica Litestream en disco
+        run: |
+          mkdir -p "$REPLICA" && chmod 777 "$REPLICA"
+          docker run -d --name legato -p 3000:3000 \
+            -e LITESTREAM_REPLICA_URL=file:///replica/legato -v "$REPLICA:/replica" legato:ci
+          for i in $(seq 60); do curl -fsS http://127.0.0.1:3000/api/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/api/health | grep -q '"ok"'
+          for i in $(seq 30); do [ -n "$(find "$REPLICA" -type f)" ] && break; sleep 1; done
+          find "$REPLICA" -type f | head
+      - name: La réplica se restaura con datos
+        run: |
+          sleep 3
+          docker run --rm --entrypoint sh -v "$REPLICA:/replica" legato:ci -c '
+            litestream restore -o /tmp/r.db file:///replica/legato &&
+            node -e "const {DatabaseSync}=require(\"node:sqlite\");const n=new DatabaseSync(\"/tmp/r.db\").prepare(\"SELECT COUNT(*) AS n FROM instruments\").get().n;console.log(\"instrumentos restaurados:\",n);process.exit(n>0?0:1)"'
+      - name: Un servidor nuevo con el volumen vacío arranca desde la réplica
+        run: |
+          docker stop legato
+          docker run -d --name legato2 -p 3001:3000 \
+            -e LITESTREAM_REPLICA_URL=file:///replica/legato -v "$REPLICA:/replica" legato:ci
+          for i in $(seq 60); do curl -fsS http://127.0.0.1:3001/api/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3001/api/health | grep -q '"ok"'
+          docker logs legato2 2>&1 | grep -q 'restaurando desde la réplica'
+      - name: Registros de los contenedores
+        if: failure()
+        run: docker logs legato; docker logs legato2 || true

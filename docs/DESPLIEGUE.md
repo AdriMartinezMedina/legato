@@ -33,16 +33,46 @@ Legato es una única aplicación Node (Nuxt/Nitro) con base de datos SQLite en u
 apunta `LEGATO_DB` a una BD libSQL remota (Turso); los límites de peticiones siguen viviendo en memoria de cada
 instancia.
 
-## 1. Opción A: Docker (recomendada)
+## 1. Producción: VPS con Docker, SQLite y Litestream (recomendada)
 
-```bash
-# edita docker-compose.yml: LEGATO_BASE_URL, LEGATO_CRON_SECRET, etc.
-docker compose up -d --build
-```
+Es el despliegue de producción elegido para la 1.0: un servidor pequeño con **una instancia** de Legato, la base SQLite
+en un volumen local y [Litestream](https://litestream.io) copiando cada cambio a un almacenamiento de objetos. Así se
+evitan los límites de Vercel Hobby (que no admite uso comercial) y el coste de una BD gestionada. Un VPS de 2 vCPU y
+2–4 GB (Hetzner, OVH, Scaleway… en la UE, por el RGPD) aguanta cientos de agrupaciones.
 
-La base de datos queda en el volumen `legato-data` (`/data/legato.db`). La app escucha en `127.0.0.1:3000`; publícala con un proxy inverso (sección 3).
+| Pieza                                                           | Qué hace                                                                                                     |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [`Dockerfile`](../Dockerfile)                                   | Imagen de Legato con el binario de Litestream (versión fijada) y `HEALTHCHECK` contra `/api/health`          |
+| [`deploy/docker-entrypoint.sh`](../deploy/docker-entrypoint.sh) | Si el volumen está vacío restaura la BD desde la réplica; después arranca Legato bajo `litestream replicate` |
+| [`deploy/litestream.yml`](../deploy/litestream.yml)             | Réplica continua (cada segundo), instantánea diaria y 7 días de historial                                    |
+| [`docker-compose.yml`](../docker-compose.yml)                   | Legato + Caddy (HTTPS automático con Let's Encrypt)                                                          |
 
-## 2. Opción B: Node directo
+Pasos:
+
+1. Crea un bucket privado para la réplica, por ejemplo en **Cloudflare R2** (sin coste de salida), y una clave con
+   permiso de lectura y escritura solo sobre ese bucket.
+2. En el servidor, con Docker instalado y el dominio apuntando a su IP:
+
+   ```bash
+   git clone <repo> legato && cd legato
+   cp .env.example .env   # rellena LEGATO_DOMAIN, LEGATO_BASE_URL, LITESTREAM_*, secretos y claves (sección 4)
+   docker compose up -d --build
+   docker compose logs -f legato   # debe aparecer litestream replicando y Legato escuchando
+   ```
+
+3. Comprueba `https://<tu dominio>/api/health` (`{"status":"ok"}`) y apúntalo en tu monitor de disponibilidad.
+
+Para R2: `LITESTREAM_REPLICA_URL=s3://<bucket>/prod`, `LITESTREAM_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com`
+y `LITESTREAM_REGION=auto`. Sin `LITESTREAM_REPLICA_URL` la imagen funciona igual, pero sin copia continua (lo avisa al
+arrancar).
+
+**Actualizar**: `git pull && docker compose up -d --build`. El volumen se conserva y Litestream sigue la réplica donde
+la dejó. Durante el reinicio hay unos segundos sin servicio.
+
+**Una sola instancia.** Con SQLite en archivo no escales horizontalmente ni arranques dos contenedores sobre la misma
+réplica: Litestream supone un único escritor.
+
+## 2. Alternativa: Node directo (sin Docker)
 
 ```bash
 npm ci
@@ -55,7 +85,7 @@ Ejecútalo bajo systemd o pm2 con reinicio automático. El directorio de `LEGATO
 
 ## 3. Proxy inverso y HTTPS
 
-Termina TLS con Caddy o nginx y reenvía a `127.0.0.1:3000`. Con Caddy:
+El `docker-compose.yml` de la sección 1 ya incluye Caddy ([`deploy/Caddyfile`](../deploy/Caddyfile)) y fija las tres variables siguientes. Sin Docker, termina TLS con Caddy o nginx y reenvía a `127.0.0.1:3000`. Con Caddy:
 
 ```
 legato.tudominio.com {
@@ -67,42 +97,46 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 
 ## 4. Variables de entorno
 
-| Variable                                                                | Descripción                                                                             | Por defecto                                |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `LEGATO_DB`                                                             | Ruta del archivo SQLite, o URL `libsql://` / `https://` de Turso o sqld                 | `./data/legato.db`                         |
-| `LEGATO_DB_TOKEN`                                                       | Token de la BD remota. Alternativas: `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (mandan) | —                                          |
-| `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                                           | `http://localhost:3000`                    |
-| `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                                        | `1` en producción                          |
-| `LEGATO_CSP`                                                            | Content-Security-Policy: `on`, `report-only` (solo informa) u `off`                     | `on`                                       |
-| `LEGATO_CSP_REPORT_URI`                                                 | URL que recibe los informes de violación de la CSP                                      | —                                          |
-| `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                                        | desactivado                                |
-| `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                                            | desactivado                                |
-| `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                              | 120                                        |
-| `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                                               | 10                                         |
-| `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                                       | 30                                         |
-| `LEGATO_RESET_LIMIT`                                                    | Emails de recuperación de contraseña/hora/email (×4 por IP)                             | 5                                          |
-| `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                                        | 10                                         |
-| `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                                     | activo                                     |
-| `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                                | desactivado                                |
-| `LEGATO_MAIL_TRANSPORT`                                                 | `smtp`, `resend`, `postmark`, `webhook` o `log` (ver §5)                                | `webhook` si hay webhook; si no, sin envío |
-| `LEGATO_SMTP_URL` / `LEGATO_RESEND_KEY` / `LEGATO_POSTMARK_TOKEN`       | Credenciales del transporte elegido                                                     | —                                          |
-| `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text,html,headers`)                    | —                                          |
-| `LEGATO_SECRET`                                                         | Firma de los enlaces de baja                                                            | se genera y guarda en la BD                |
-| `LEGATO_ENCRYPTION_KEY`                                                 | Clave AES-256 de los datos bancarios (ver §8)                                           | se genera y guarda en la BD                |
-| `LEGATO_ENCRYPTION_KEYS_OLD`                                            | Claves anteriores, separadas por comas, solo para descifrar tras una rotación           | —                                          |
-| `LEGATO_LEGAL_NAME`                                                     | Titular del servicio (aviso legal, privacidad y DPA)                                    | —                                          |
-| `LEGATO_LEGAL_NIF`                                                      | NIF/CIF del titular                                                                     | —                                          |
-| `LEGATO_LEGAL_ADDRESS`                                                  | Domicilio del titular                                                                   | —                                          |
-| `LEGATO_LEGAL_EMAIL`                                                    | Email de contacto para privacidad                                                       | —                                          |
-| `LEGATO_LEGAL_DPO_EMAIL`                                                | Email del delegado de protección de datos (opcional)                                    | —                                          |
-| `LEGATO_LEGAL_REGISTRY`                                                 | Inscripción registral (opcional)                                                        | —                                          |
-| `LEGATO_LEGAL_HOSTING`                                                  | Proveedor de alojamiento y país (se lista como subencargado)                            | —                                          |
-| `LEGATO_AUDIT_DAYS`                                                     | Días que se conserva el registro de actividad                                           | 730                                        |
-| `LEGATO_MAIL_FROM`                                                      | Remitente                                                                               | `Legato <no-reply@legato.local>`           |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                                             | sin facturación                            |
-| `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)                                  | heurística                                 |
-| `LEGATO_VAPID_PUBLIC` / `LEGATO_VAPID_PRIVATE` / `LEGATO_VAPID_SUBJECT` | Claves Web Push (`subject` = `mailto:…`)                                                | se generan y guardan en la BD              |
-| `LEGATO_FCM_SERVICE_ACCOUNT`                                            | JSON (o ruta) de la cuenta de servicio de Firebase para push nativo                     | sin push nativo                            |
+| Variable                                                                | Descripción                                                                                                    | Por defecto                                |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `LEGATO_DB`                                                             | Ruta del archivo SQLite, o URL `libsql://` / `https://` de Turso o sqld                                        | `./data/legato.db`                         |
+| `LITESTREAM_REPLICA_URL`                                                | Réplica continua de la BD (imagen Docker): `s3://bucket/ruta` o `file:///ruta`. Sin ella no hay copia continua | —                                          |
+| `LITESTREAM_ENDPOINT`, `LITESTREAM_REGION`                              | Endpoint y región S3 compatibles (R2: `https://<cuenta>.r2.cloudflarestorage.com` y `auto`)                    | —                                          |
+| `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY`              | Credenciales del bucket de la réplica                                                                          | —                                          |
+| `LEGATO_DOMAIN`                                                         | Dominio que sirve Caddy en `docker-compose.yml`                                                                | —                                          |
+| `LEGATO_DB_TOKEN`                                                       | Token de la BD remota. Alternativas: `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (mandan)                        | —                                          |
+| `LEGATO_BASE_URL`                                                       | URL pública (enlaces de emails, Stripe, iCal)                                                                  | `http://localhost:3000`                    |
+| `LEGATO_SECURE_COOKIES`                                                 | Cookies `Secure`                                                                                               | `1` en producción                          |
+| `LEGATO_CSP`                                                            | Content-Security-Policy: `on`, `report-only` (solo informa) u `off`                                            | `on`                                       |
+| `LEGATO_CSP_REPORT_URI`                                                 | URL que recibe los informes de violación de la CSP                                                             | —                                          |
+| `LEGATO_HSTS`                                                           | Cabecera HSTS (`1` para activar)                                                                               | desactivado                                |
+| `LEGATO_TRUST_PROXY`                                                    | Confiar en `X-Forwarded-For`                                                                                   | desactivado                                |
+| `LEGATO_RATE_LIMIT`                                                     | Peticiones/min por API key                                                                                     | 120                                        |
+| `LEGATO_LOGIN_LIMIT`                                                    | Intentos de login/hora/IP                                                                                      | 10                                         |
+| `LEGATO_REGISTER_LIMIT`                                                 | Registros/hora/IP                                                                                              | 30                                         |
+| `LEGATO_RESET_LIMIT`                                                    | Emails de recuperación de contraseña/hora/email (×4 por IP)                                                    | 5                                          |
+| `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                                                               | 10                                         |
+| `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                                                            | activo                                     |
+| `LEGATO_CRON_SECRET`                                                    | Habilita `POST /api/jobs/run` (cabecera `x-cron-secret`)                                                       | desactivado                                |
+| `LEGATO_MAIL_TRANSPORT`                                                 | `smtp`, `resend`, `postmark`, `webhook` o `log` (ver §5)                                                       | `webhook` si hay webhook; si no, sin envío |
+| `LEGATO_SMTP_URL` / `LEGATO_RESEND_KEY` / `LEGATO_POSTMARK_TOKEN`       | Credenciales del transporte elegido                                                                            | —                                          |
+| `LEGATO_MAIL_WEBHOOK`                                                   | URL que recibe cada email (JSON `from,to,subject,text,html,headers`)                                           | —                                          |
+| `LEGATO_SECRET`                                                         | Firma de los enlaces de baja                                                                                   | se genera y guarda en la BD                |
+| `LEGATO_ENCRYPTION_KEY`                                                 | Clave AES-256 de los datos bancarios (ver §8)                                                                  | se genera y guarda en la BD                |
+| `LEGATO_ENCRYPTION_KEYS_OLD`                                            | Claves anteriores, separadas por comas, solo para descifrar tras una rotación                                  | —                                          |
+| `LEGATO_LEGAL_NAME`                                                     | Titular del servicio (aviso legal, privacidad y DPA)                                                           | —                                          |
+| `LEGATO_LEGAL_NIF`                                                      | NIF/CIF del titular                                                                                            | —                                          |
+| `LEGATO_LEGAL_ADDRESS`                                                  | Domicilio del titular                                                                                          | —                                          |
+| `LEGATO_LEGAL_EMAIL`                                                    | Email de contacto para privacidad                                                                              | —                                          |
+| `LEGATO_LEGAL_DPO_EMAIL`                                                | Email del delegado de protección de datos (opcional)                                                           | —                                          |
+| `LEGATO_LEGAL_REGISTRY`                                                 | Inscripción registral (opcional)                                                                               | —                                          |
+| `LEGATO_LEGAL_HOSTING`                                                  | Proveedor de alojamiento y país (se lista como subencargado)                                                   | —                                          |
+| `LEGATO_AUDIT_DAYS`                                                     | Días que se conserva el registro de actividad                                                                  | 730                                        |
+| `LEGATO_MAIL_FROM`                                                      | Remitente                                                                                                      | `Legato <no-reply@legato.local>`           |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                           | Facturación                                                                                                    | sin facturación                            |
+| `LEGATO_AI_URL` / `LEGATO_AI_KEY` / `LEGATO_AI_MODEL`                   | Clasificación de partituras con IA (si no, heurística)                                                         | heurística                                 |
+| `LEGATO_VAPID_PUBLIC` / `LEGATO_VAPID_PRIVATE` / `LEGATO_VAPID_SUBJECT` | Claves Web Push (`subject` = `mailto:…`)                                                                       | se generan y guardan en la BD              |
+| `LEGATO_FCM_SERVICE_ACCOUNT`                                            | JSON (o ruta) de la cuenta de servicio de Firebase para push nativo                                            | sin push nativo                            |
 
 Push web: necesita HTTPS y que el servidor salga a Internet hacia los servicios push de los navegadores. Si cambias las claves VAPID, los usuarios deberán reactivar las notificaciones. No definas `LEGATO_PUSH_ALLOW_HTTP` en producción (solo tests).
 
@@ -151,7 +185,23 @@ curl -fsS -X POST -H "x-cron-secret: $LEGATO_CRON_SECRET" https://legato.tudomin
 
 ## 8. Copias de seguridad
 
-La base es un solo archivo en modo WAL. Haz copias consistentes, no copies el archivo en caliente a ciegas:
+Con la imagen de producción y `LITESTREAM_REPLICA_URL` (sección 1), la copia es **continua**: cada cambio llega a la
+réplica en un segundo, con una instantánea diaria y 7 días de historial.
+
+**Restaurar** (en otro servidor o tras perder el volumen): basta con arrancar la imagen con un volumen vacío y las mismas
+variables `LITESTREAM_*`; el entrypoint recupera el último estado antes de abrir Legato. Para sacar una copia a un
+archivo, o volver a un momento concreto:
+
+```bash
+docker compose run --rm --entrypoint litestream legato restore -o /data/restaurada.db /data/legato.db
+docker compose run --rm --entrypoint litestream legato restore -timestamp 2026-12-01T10:00:00Z -o /data/ayer.db /data/legato.db
+```
+
+La CI construye la imagen en cada PR, replica a disco y comprueba que la réplica se restaura con datos y que un
+servidor con el volumen vacío arranca desde ella.
+
+**Sin Litestream** (Node directo, sección 2), la base es un solo archivo en modo WAL. Haz copias consistentes, no
+copies el archivo en caliente a ciegas:
 
 ```bash
 sqlite3 /var/lib/legato/legato.db ".backup '/backups/legato-$(date +%F).db'"
@@ -194,7 +244,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] HTTPS activo; `LEGATO_SECURE_COOKIES=1`, `LEGATO_HSTS=1` (imprescindible también para la PWA y las apps nativas)
 - [ ] `LEGATO_BASE_URL` con la URL pública correcta
 - [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
-- [ ] Volumen persistente para `LEGATO_DB` y copia diaria probada
+- [ ] Volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
+- [ ] `/api/health` vigilado por un monitor de disponibilidad
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
 - [ ] Transporte de email configurado y probado, con SPF, DKIM y DMARC en el dominio del remitente
 - [ ] `LEGATO_SECRET` largo y aleatorio

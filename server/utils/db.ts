@@ -32,6 +32,10 @@ function open(target: string): Db {
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true })
   const local = new DatabaseSync(target)
   local.exec('PRAGMA journal_mode = WAL')
+  // Ajustes que recomienda Litestream: esperar a los bloqueos breves de su lectura en vez de fallar con
+  // SQLITE_BUSY, y sincronizar a disco en cada checkpoint (seguro en modo WAL y mucho más rápido)
+  local.exec('PRAGMA busy_timeout = 5000')
+  local.exec('PRAGMA synchronous = NORMAL')
   return local
 }
 

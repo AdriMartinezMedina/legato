@@ -5,3 +5,6 @@ data
 tests
 .git
 mobile
+.env
+.env.*
+!.env.example

@@ -1,0 +1,5 @@
+# Proxy inverso con HTTPS automático (Let's Encrypt). Cambia el dominio por el tuyo.
+{$LEGATO_DOMAIN:legato.tudominio.com} {
+	encode zstd gzip
+	reverse_proxy legato:3000
+}

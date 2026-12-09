@@ -74,6 +74,13 @@ test('todas las rutas internas exigen sesión', async () => {
   )
 })
 
+test('/api/health es pública, no se cachea y comprueba la base de datos', async () => {
+  const r = await s.api('/api/health')
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.json, { status: 'ok' })
+  assert.match(r.headers.get('cache-control') ?? '', /no-store/)
+})
+
 test('aislamiento entre grupos (multi-tenant)', async () => {
   const a = await s.user('Aaa'),
     b = await s.user('Bbb')
