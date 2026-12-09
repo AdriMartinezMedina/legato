@@ -25,6 +25,8 @@ import { zonedToEpoch } from '../server/utils/notify.ts'
 import { hitInMemory } from '../server/utils/throttle.ts'
 import { databaseProvider } from '../server/utils/legal.ts'
 import { secretMatches } from '../server/utils/cron.ts'
+import { reconnecting, addColumn } from '../server/utils/db.ts'
+import { DatabaseSync } from 'node:sqlite'
 
 test('expandRecurrence: semanal, quincenal, mensual y límites', () => {
   assert.equal(expandRecurrence('2026-09-01T20:00:00', 'weekly', '2026-11-17T23:00:00').length, 12)
@@ -289,4 +291,53 @@ test('secretMatches exige secreto configurado e igual', () => {
   assert.equal(secretMatches('abc', 'abd'), false)
   assert.equal(secretMatches('abc', undefined), false)
   assert.equal(secretMatches('abc', 'abc'), true)
+})
+
+test('reconnecting reabre la conexión una vez si Turso perdió la sesión', () => {
+  let opened = 0
+  let failNext = 0
+  const connect = () => {
+    const id = ++opened
+    return {
+      exec: () => id,
+      prepare: () => {
+        if (failNext > 0 && id === 1) {
+          failNext--
+          throw new Error(
+            'Hrana(Api("status=404 Not Found, body={\\"error\\":\\"stream not found: a:b\\"}"))',
+          )
+        }
+        return { get: () => id }
+      },
+      close: () => {},
+    }
+  }
+  const db = reconnecting(connect)
+  assert.equal(db.prepare('SELECT 1').get(), 1)
+  failNext = 1
+  assert.equal(db.prepare('SELECT 1').get(), 2)
+  assert.equal(opened, 2)
+  // Otros errores no reconectan
+  const broken = reconnecting(() => ({
+    exec: () => {
+      throw new Error('SQLite error: no such table: x')
+    },
+    prepare: () => ({}),
+  }))
+  assert.throws(() => broken.exec('SELECT * FROM x'), /no such table/)
+})
+
+test('addColumn tolera que otra instancia añada la columna a la vez', () => {
+  const d = new DatabaseSync(':memory:')
+  d.exec('CREATE TABLE t (id TEXT)')
+  assert.equal(addColumn(d, 't', 'a', 'TEXT'), true)
+  assert.equal(addColumn(d, 't', 'a', 'TEXT'), false)
+  // Carrera: la comprobación no ve la columna, pero el ALTER llega tarde
+  const racing = {
+    prepare: (sql) => (sql.startsWith('PRAGMA') ? { all: () => [{ name: 'id' }] } : d.prepare(sql)),
+    exec: (sql) => d.exec(sql),
+  }
+  assert.equal(addColumn(racing, 't', 'a', 'TEXT'), false)
+  assert.throws(() => addColumn(racing, 'no_existe', 'a', 'TEXT'), /no such table/)
+  d.close()
 })
