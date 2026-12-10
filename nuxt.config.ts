@@ -5,9 +5,8 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   modules: ['@nuxt/eslint'],
   runtimeConfig: {
-    // NUXT_PUBLIC_DEMO=1 muestra las credenciales de la demo en /login (solo para la demo pública)
     // NUXT_PUBLIC_SENTRY_DSN: errores del navegador a Sentry/GlitchTip (el servidor usa SENTRY_DSN)
-    public: { demo: false, version: pkg.version, sentryDsn: '', sentryEnvironment: '' },
+    public: { version: pkg.version, sentryDsn: '', sentryEnvironment: '' },
   },
   css: ['~/assets/css/main.css'],
   app: {

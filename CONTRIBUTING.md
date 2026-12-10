@@ -15,36 +15,36 @@ develop    ●──●────●──────●────●──
 feature/…       ●●          ●●       hotfix/… (sale de master)
 ```
 
-| Rama | Qué contiene | Reglas |
-|---|---|---|
-| **`master`** | Lo que está **publicado**. Cada fusión aquí es una versión y lleva una etiqueta `vX.Y.Z` | Nunca se hacen commits directos. Solo recibe `release/*` y `hotfix/*` |
-| **`develop`** | Lo **terminado y revisado** que saldrá en la próxima versión. Es la rama por defecto en GitHub | Nunca se hacen commits directos. Recibe `feature/*` mediante *pull request* |
-| **`feature/<nombre>`** | **Una** funcionalidad, tarea o arreglo no urgente | Sale de `develop` y vuelve a `develop` |
-| **`release/<versión>`** | Preparación de una versión: subir el número y últimos ajustes | Sale de `develop`; vuelve a `master` (con etiqueta) y a `develop` |
-| **`hotfix/<versión>`** | Arreglo **urgente** de algo que ya está en producción | Sale de `master`; vuelve a `master` (con etiqueta) y a `develop` |
+| Rama                    | Qué contiene                                                                                   | Reglas                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| **`master`**            | Lo que está **publicado**. Cada fusión aquí es una versión y lleva una etiqueta `vX.Y.Z`       | Nunca se hacen commits directos. Solo recibe `release/*` y `hotfix/*`       |
+| **`develop`**           | Lo **terminado y revisado** que saldrá en la próxima versión. Es la rama por defecto en GitHub | Nunca se hacen commits directos. Recibe `feature/*` mediante _pull request_ |
+| **`feature/<nombre>`**  | **Una** funcionalidad, tarea o arreglo no urgente                                              | Sale de `develop` y vuelve a `develop`                                      |
+| **`release/<versión>`** | Preparación de una versión: subir el número y últimos ajustes                                  | Sale de `develop`; vuelve a `master` (con etiqueta) y a `develop`           |
+| **`hotfix/<versión>`**  | Arreglo **urgente** de algo que ya está en producción                                          | Sale de `master`; vuelve a `master` (con etiqueta) y a `develop`            |
 
 ### Protección de `master` y `develop`
 
-En GitHub hay una regla (*Settings → Rules → Rulesets*, «master y develop solo por pull request») que en las dos ramas:
+En GitHub hay una regla (_Settings → Rules → Rulesets_, «master y develop solo por pull request») que en las dos ramas:
 
 - obliga a entrar por **pull request** (sin aprobaciones obligatorias: trabajo solo, pero el cambio queda revisado y con la CI pasada);
 - impide **borrarlas** y los **push forzados**.
 
 Además:
 
-- `develop` es la rama por defecto: las *pull requests* apuntan ahí sin tener que elegirla.
-- Las ramas se borran solas al fusionar su *pull request*.
-- Se permiten **Squash and merge** (para `feature/*`) y **Create a merge commit** (para `release/*` y `hotfix/*`). *Rebase and merge* está desactivado.
+- `develop` es la rama por defecto: las _pull requests_ apuntan ahí sin tener que elegirla.
+- Las ramas se borran solas al fusionar su _pull request_.
+- Se permiten **Squash and merge** (para `feature/*`) y **Create a merge commit** (para `release/*` y `hotfix/*`). _Rebase and merge_ está desactivado.
 
 ### Nombres de las ramas
 
 En minúsculas, con guiones y sin acentos. Que se entienda qué es sin abrirla.
 
-| Tipo de trabajo | Prefijo | Ejemplos |
-|---|---|---|
+| Tipo de trabajo                                  | Prefijo    | Ejemplos                                                                              |
+| ------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------- |
 | Funcionalidad, tarea o arreglo que puede esperar | `feature/` | `feature/filtro-por-fecha`, `feature/arreglo-zona-horaria`, `feature/docs-despliegue` |
-| Versión | `release/` | `release/1.2.0` |
-| Arreglo urgente en producción | `hotfix/` | `hotfix/1.1.1` |
+| Versión                                          | `release/` | `release/1.2.0`                                                                       |
+| Arreglo urgente en producción                    | `hotfix/`  | `hotfix/1.1.1`                                                                        |
 
 ---
 
@@ -70,8 +70,8 @@ git push -u origin feature/nombre-de-la-tarea   # la primera vez; luego basta co
 
 ### Terminar
 
-1. Comprueba en local `npm run lint`, `npm run typecheck`, `npm run build` y `npm test`. La CI repite lo mismo en la *pull request*.
-2. Abre una *pull request* hacia `develop`:
+1. Comprueba en local `npm run lint`, `npm run typecheck`, `npm run build` y `npm test`. La CI repite lo mismo en la _pull request_.
+2. Abre una _pull request_ hacia `develop`:
    ```bash
    gh pr create --base develop --fill
    ```
@@ -93,7 +93,7 @@ MINOR; arreglos, PATCH.
    git commit -am "Prepara la versión X.Y.Z"
    git push -u origin release/X.Y.Z
    ```
-2. Abre la *pull request* hacia `master` y fusiónala con **Create a merge commit**:
+2. Abre la _pull request_ hacia `master` y fusiónala con **Create a merge commit**:
    ```bash
    gh pr create --base master --title "Versión X.Y.Z" --fill
    ```
@@ -123,14 +123,14 @@ git push -u origin hotfix/X.Y.Z
 gh pr create --base master --fill
 ```
 
-Después, igual que en una versión: fusión con **Create a merge commit**, etiqueta `vX.Y.Z` y *pull request*
+Después, igual que en una versión: fusión con **Create a merge commit**, etiqueta `vX.Y.Z` y _pull request_
 de `master` a `develop`.
 
 ---
 
 ## 5. Qué se despliega y dónde
 
-| Rama | Resultado |
-|---|---|
-| `master` | **Producción** en Vercel: [legato-gamma.vercel.app](https://legato-gamma.vercel.app), con la base de datos de la demo (Turso) |
+| Rama                                | Resultado                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `master`                            | **Producción** en Vercel: [legato.adrianmartinezmedina.dev](https://legato.adrianmartinezmedina.dev) (proyecto `legato-prod`, BD en Turso)                                                                                                                                                                                                                         |
 | `develop`, `feature/*`, `release/*` | **Nada.** Solo despliega `master`: el resto de ramas está desactivado en `vercel.json` (`git.deploymentEnabled`), porque el plan Hobby permite 100 despliegues al día para toda la cuenta y el 04/12/2026 las vistas previas lo agotaron (24 h sin poder desplegar). La CI de GitHub ya construye cada rama; para una vista previa puntual, `vercel` desde la CLI. |

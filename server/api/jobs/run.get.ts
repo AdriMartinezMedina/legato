@@ -1,5 +1,5 @@
 // Vercel Cron (crons de vercel.json): GET con `Authorization: Bearer $CRON_SECRET`. Desactivado (404)
-// si el proyecto no tiene CRON_SECRET, como la demo.
+// si el proyecto no tiene CRON_SECRET.
 export default defineEventHandler(async (event) => {
   const given = (getHeader(event, 'authorization') ?? '').replace(/^Bearer\s+/i, '')
   if (!secretMatches(process.env.CRON_SECRET, given))
