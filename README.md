@@ -10,8 +10,7 @@ repertorio y partituras por instrumento, pagos, inventario, vacantes, plano de e
 **sociedad musical** con cuotas y remesas SEPA. Incluye una **API REST pública** con OpenAPI, un **servidor MCP** con
 OAuth 2.1 para asistentes de IA, PWA instalable y apps nativas con Capacitor.
 
-🌐 **Demo:** [legato-gamma.vercel.app](https://legato-gamma.vercel.app) · usuario `admin@legato.demo` · contraseña `legato-demo`
-(los datos de ejemplo se reinician periódicamente).
+🌐 [legato.adrianmartinezmedina.dev](https://legato.adrianmartinezmedina.dev)
 
 ## Capturas
 
@@ -30,17 +29,17 @@ El sistema visual, las decisiones de diseño y la comparativa antes/después est
 
 ## Documentación
 
-| Documento | Contenido |
-| --- | --- |
-| [docs/FUNCIONALIDADES.md](./docs/FUNCIONALIDADES.md) | Todas las funcionalidades, por fases |
-| [docs/TECNOLOGIAS.md](./docs/TECNOLOGIAS.md) | Lenguajes, stack, herramientas y por qué |
-| [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md) | Estructura de carpetas, capas, decisiones y tests |
-| [docs/DESPLIEGUE.md](./docs/DESPLIEGUE.md) | Vercel, Docker, variables de entorno, backups y Stripe |
-| [docs/PLAN_1.0.md](./docs/PLAN_1.0.md) | Alcance de la 1.0 de producto (v2.0.0) para competir con Glissandoo |
-| [docs/ROADMAP.md](./docs/ROADMAP.md) | Plan para pasar de MVP a producto |
-| [docs/REDISENO.md](./docs/REDISENO.md) | Sistema de diseño de la interfaz y rediseño 1.1 |
-| [mobile/README.md](./mobile/README.md) | Apps nativas Android e iOS |
-| [CONTRIBUTING.md](./CONTRIBUTING.md) | Ramas (`master`, `develop`, `feature/*`) y cómo publicar |
+| Documento                                            | Contenido                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| [docs/FUNCIONALIDADES.md](./docs/FUNCIONALIDADES.md) | Todas las funcionalidades, por fases                                |
+| [docs/TECNOLOGIAS.md](./docs/TECNOLOGIAS.md)         | Lenguajes, stack, herramientas y por qué                            |
+| [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md)       | Estructura de carpetas, capas, decisiones y tests                   |
+| [docs/DESPLIEGUE.md](./docs/DESPLIEGUE.md)           | Vercel, Docker, variables de entorno, backups y Stripe              |
+| [docs/PLAN_1.0.md](./docs/PLAN_1.0.md)               | Alcance de la 1.0 de producto (v2.0.0) para competir con Glissandoo |
+| [docs/ROADMAP.md](./docs/ROADMAP.md)                 | Plan para pasar de MVP a producto                                   |
+| [docs/REDISENO.md](./docs/REDISENO.md)               | Sistema de diseño de la interfaz y rediseño 1.1                     |
+| [mobile/README.md](./mobile/README.md)               | Apps nativas Android e iOS                                          |
+| [CONTRIBUTING.md](./CONTRIBUTING.md)                 | Ramas (`master`, `develop`, `feature/*`) y cómo publicar            |
 
 ## Puesta en marcha
 
@@ -57,14 +56,14 @@ La base de datos se crea sola en `data/legato.db` (variable `LEGATO_DB` para cam
 
 ## Scripts
 
-| Script | Acción |
-| --- | --- |
-| `npm run dev` / `build` / `preview` | Desarrollo, build de producción y previsualización |
-| `npm run lint` / `lint:fix` | ESLint |
-| `npm run typecheck` | Comprobación de tipos (`vue-tsc`) de app y servidor |
-| `npm run format` | Prettier |
-| `npm test` | Tests (requiere `npm run build` antes; la primera vez `npx playwright install chromium`) |
-| `npm run seed` | Datos de ejemplo contra el servidor en marcha |
+| Script                              | Acción                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run dev` / `build` / `preview` | Desarrollo, build de producción y previsualización                                       |
+| `npm run lint` / `lint:fix`         | ESLint                                                                                   |
+| `npm run typecheck`                 | Comprobación de tipos (`vue-tsc`) de app y servidor                                      |
+| `npm run format`                    | Prettier                                                                                 |
+| `npm test`                          | Tests (requiere `npm run build` antes; la primera vez `npx playwright install chromium`) |
+| `npm run seed`                      | Datos de ejemplo contra el servidor en marcha                                            |
 
 ## Calidad
 

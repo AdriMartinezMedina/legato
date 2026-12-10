@@ -31,7 +31,6 @@ const SECRET_HEADERS = new Set([
   'authorization',
   'x-api-key',
   'x-cron-secret',
-  'x-demo-reset-token',
   'proxy-authorization',
 ])
 

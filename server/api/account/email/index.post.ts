@@ -2,11 +2,10 @@ import { z } from 'zod'
 
 /**
  * Pide cambiar el email. Con transporte de email, el cambio solo se aplica al abrir el enlace que
- * llega a la dirección nueva, y se avisa a la actual. Sin transporte (desarrollo, demo) se aplica ya.
+ * llega a la dirección nueva, y se avisa a la actual. Sin transporte (desarrollo) se aplica ya.
  */
 export default defineEventHandler(async (event) => {
   const { user } = requireSession(event)
-  forbidDemoAccount(user)
   const b = await parseBody(
     event,
     z.object({ email: registerSchema.shape.email, currentPassword: z.string().min(1) }),
