@@ -204,8 +204,8 @@ test('la página de confirmación es pública', async () => {
   assert.equal(res.status, 200)
 })
 
-test('sin transporte el email cambia al momento, y en la demo no se tocan las cuentas de ejemplo', async () => {
-  const d = await startServer({ port: 3945, name: 'account-demo', env: { NUXT_PUBLIC_DEMO: '1' } })
+test('sin transporte el email cambia al momento', async () => {
+  const d = await startServer({ port: 3945, name: 'account-direct' })
   try {
     const u = await d.user('Jon')
     const r = await d.api('/api/account/email', {
@@ -214,23 +214,6 @@ test('sin transporte el email cambia al momento, y en la demo no se tocan las cu
       body: { email: 'jon.nuevo@t.es', currentPassword: 'password1' },
     })
     assert.deepEqual(r.json.data, { changed: true, email: 'jon.nuevo@t.es' })
-
-    const reg = await d.api('/api/auth/register', {
-      method: 'POST',
-      body: {
-        name: 'Demo',
-        email: 'admin@legato.demo',
-        password: 'legato-demo',
-        acceptTerms: true,
-      },
-    })
-    for (const [path, body] of [
-      ['/api/account/password', { currentPassword: 'legato-demo', newPassword: 'otra-clave-1' }],
-      ['/api/account/email', { email: 'mio@t.es', currentPassword: 'legato-demo' }],
-    ]) {
-      const x = await d.api(path, { method: 'POST', cookie: reg.cookie, body })
-      assert.equal(x.status, 403, path)
-    }
   } finally {
     d.stop()
   }

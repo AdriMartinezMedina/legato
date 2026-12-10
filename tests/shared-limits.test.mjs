@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { startServer } from './helpers.mjs'
 
 // Dos instancias de Legato sobre la MISMA base de datos, como varias réplicas detrás de un balanceador
-// (o la demo en Vercel con Turso): los límites, las tareas y las colas deben coordinarse entre ellas.
+// (o producción en Vercel con Turso): los límites, las tareas y las colas deben coordinarse entre ellas.
 const SECRET = 'cron-compartido'
 let a, b, webhook
 const delivered = []

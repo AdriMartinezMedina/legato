@@ -11,67 +11,67 @@ servidor con los datos de ejemplo (`npm run seed`); los nombres son `<vista>-<vi
 
 ### Páginas
 
-| Ruta                           | Archivo                              | Rol que la ve                  | Contenido                                                  |
-| ------------------------------ | ------------------------------------ | ------------------------------ | ---------------------------------------------------------- |
-| `/login`, `/register`          | `pages/login.vue`, `register.vue`    | Anónimo                        | Formularios de acceso; aviso de demo                       |
-| `/pricing`                     | `pages/pricing.vue`                  | Todos                          | Calculadora de precio por número de miembros y tramos      |
-| `/s/[username]`                | `pages/s/[username].vue`             | Anónimo                        | Alta pública de socio de una sociedad musical              |
-| `/oauth/authorize`             | `pages/oauth/authorize.vue`          | Con sesión                     | Consentimiento OAuth para asistentes de IA (MCP)           |
-| `/`                            | `pages/index.vue`                    | Con sesión                     | Mis agrupaciones, crear agrupación, unirse con código      |
-| `/welcome`                     | `pages/welcome.vue`                  | Administración                 | Guía de primeros pasos con progreso                        |
-| `/account`                     | `pages/account.vue`                  | Con sesión                     | Avisos, push, iCal, claves de API y apps conectadas        |
-| `/notifications`               | `pages/notifications.vue`            | Con sesión                     | Bandeja de avisos                                          |
-| `/offers`                      | `pages/offers.vue`                   | Con sesión                     | Bolsa de músicos: vacantes abiertas y postulación          |
-| `/portal`                      | `pages/portal.vue`                   | Socio                          | Mi sociedad: estado, cuotas, junta, documentos, comunicados |
-| `/groups/[id]`                 | `pages/groups/[id].vue`              | Miembros                       | Layout del grupo: cabecera, pestañas, aviso de guía        |
-| `/groups/[id]` (inicio)        | `groups/[id]/index.vue`              | Admin (crea) · músico (RSVP)   | Ensayos y actuaciones, formulario de evento, RSVP rápido   |
-| `/groups/[id]/events/[eventId]` | `groups/[id]/events/[eventId].vue`  | Admin · músico                 | Convocados, pase de lista, plano, RSVP y preguntas, check-in QR/geo |
-| `/groups/[id]/members`         | `groups/[id]/members.vue`            | Admin (gestiona) · músico      | Músicos, alta sin cuenta, roles y permisos                 |
-| `/groups/[id]/repertoire`      | `groups/[id]/repertoire.vue`         | Admin (sube) · músico          | Obras y partituras por instrumento (clasificación con IA)  |
-| `/groups/[id]/payments`        | `groups/[id]/payments.vue`           | Admin con permiso · músico     | Balance, alta de pago, listado                             |
-| `/groups/[id]/billing`         | `groups/[id]/billing.vue`            | Propietario                    | Plan, suscripción (Stripe) y referidos                     |
-| `/groups/[id]/communications`  | `groups/[id]/communications.vue`     | Admin (publica) · músico (vota) | Anuncios y encuestas                                       |
-| `/groups/[id]/inventory`       | `groups/[id]/inventory.vue`          | Admin (asigna) · músico        | Material y asignaciones                                    |
-| `/groups/[id]/offers`          | `groups/[id]/offers.vue`             | Admin                          | Vacantes del grupo y candidatos                            |
-| `/groups/[id]/society`         | `groups/[id]/society.vue`            | Admin con permiso de sociedad  | Socios, cuotas, cobros y remesas SEPA, junta, documentos, ajustes |
-| `/groups/[id]/stats`           | `groups/[id]/stats.vue`              | Miembros                       | Asistencia por temporada o fechas, por músico y motivos    |
+| Ruta                            | Archivo                            | Rol que la ve                   | Contenido                                                           |
+| ------------------------------- | ---------------------------------- | ------------------------------- | ------------------------------------------------------------------- |
+| `/login`, `/register`           | `pages/login.vue`, `register.vue`  | Anónimo                         | Formularios de acceso                                               |
+| `/pricing`                      | `pages/pricing.vue`                | Todos                           | Calculadora de precio por número de miembros y tramos               |
+| `/s/[username]`                 | `pages/s/[username].vue`           | Anónimo                         | Alta pública de socio de una sociedad musical                       |
+| `/oauth/authorize`              | `pages/oauth/authorize.vue`        | Con sesión                      | Consentimiento OAuth para asistentes de IA (MCP)                    |
+| `/`                             | `pages/index.vue`                  | Con sesión                      | Mis agrupaciones, crear agrupación, unirse con código               |
+| `/welcome`                      | `pages/welcome.vue`                | Administración                  | Guía de primeros pasos con progreso                                 |
+| `/account`                      | `pages/account.vue`                | Con sesión                      | Avisos, push, iCal, claves de API y apps conectadas                 |
+| `/notifications`                | `pages/notifications.vue`          | Con sesión                      | Bandeja de avisos                                                   |
+| `/offers`                       | `pages/offers.vue`                 | Con sesión                      | Bolsa de músicos: vacantes abiertas y postulación                   |
+| `/portal`                       | `pages/portal.vue`                 | Socio                           | Mi sociedad: estado, cuotas, junta, documentos, comunicados         |
+| `/groups/[id]`                  | `pages/groups/[id].vue`            | Miembros                        | Layout del grupo: cabecera, pestañas, aviso de guía                 |
+| `/groups/[id]` (inicio)         | `groups/[id]/index.vue`            | Admin (crea) · músico (RSVP)    | Ensayos y actuaciones, formulario de evento, RSVP rápido            |
+| `/groups/[id]/events/[eventId]` | `groups/[id]/events/[eventId].vue` | Admin · músico                  | Convocados, pase de lista, plano, RSVP y preguntas, check-in QR/geo |
+| `/groups/[id]/members`          | `groups/[id]/members.vue`          | Admin (gestiona) · músico       | Músicos, alta sin cuenta, roles y permisos                          |
+| `/groups/[id]/repertoire`       | `groups/[id]/repertoire.vue`       | Admin (sube) · músico           | Obras y partituras por instrumento (clasificación con IA)           |
+| `/groups/[id]/payments`         | `groups/[id]/payments.vue`         | Admin con permiso · músico      | Balance, alta de pago, listado                                      |
+| `/groups/[id]/billing`          | `groups/[id]/billing.vue`          | Propietario                     | Plan, suscripción (Stripe) y referidos                              |
+| `/groups/[id]/communications`   | `groups/[id]/communications.vue`   | Admin (publica) · músico (vota) | Anuncios y encuestas                                                |
+| `/groups/[id]/inventory`        | `groups/[id]/inventory.vue`        | Admin (asigna) · músico         | Material y asignaciones                                             |
+| `/groups/[id]/offers`           | `groups/[id]/offers.vue`           | Admin                           | Vacantes del grupo y candidatos                                     |
+| `/groups/[id]/society`          | `groups/[id]/society.vue`          | Admin con permiso de sociedad   | Socios, cuotas, cobros y remesas SEPA, junta, documentos, ajustes   |
+| `/groups/[id]/stats`            | `groups/[id]/stats.vue`            | Miembros                        | Asistencia por temporada o fechas, por músico y motivos             |
 
 ### Componentes y patrones
 
 Solo hay **un componente** (`StageEditor`, el plano de escenario) y el layout está en `app.vue`. Todo lo demás se
 repite dentro de cada página; candidatos a componente:
 
-| Patrón repetido                                         | Dónde aparece                                     | Componente propuesto      |
-| ------------------------------------------------------- | ------------------------------------------------- | ------------------------- |
-| Título de sección + acción principal a la derecha       | inicio, comunicación, notificaciones, vacantes    | `PageHeader`              |
-| Fila de lista con título, metadatos y acciones          | eventos, músicos, repertorio, inventario, claves  | `ListRow` (CSS `.row-item`) |
-| Tabla que en móvil desborda (`overflow-x`)              | evento, pagos, estadísticas, sociedad, portal     | `DataTable` (tarjetas en móvil) |
-| Tarjeta de cifra (balance, % asistencia)                | pagos, estadísticas                               | `StatCard`                |
-| Estado con texto en inglés (`active`, `pending`, `paid`) | sociedad, pagos, portal, inventario, vacantes     | `StatusBadge` (traduce y colorea) |
-| Conmutador Voy / No voy                                 | inicio, evento                                    | `RsvpToggle`              |
-| Formulario desplegable con «Nuevo»                      | inicio, comunicación, vacantes, sociedad          | `FormPanel` / hoja inferior |
-| Estado vacío en texto gris                              | todas                                             | `EmptyState`              |
-| Pestañas (enlaces o botones)                            | grupo, sociedad                                   | `TabNav`                  |
-| Avatar con iniciales y color por instrumento            | plano de escenario (solo ahí)                     | `Avatar`                  |
+| Patrón repetido                                          | Dónde aparece                                    | Componente propuesto              |
+| -------------------------------------------------------- | ------------------------------------------------ | --------------------------------- |
+| Título de sección + acción principal a la derecha        | inicio, comunicación, notificaciones, vacantes   | `PageHeader`                      |
+| Fila de lista con título, metadatos y acciones           | eventos, músicos, repertorio, inventario, claves | `ListRow` (CSS `.row-item`)       |
+| Tabla que en móvil desborda (`overflow-x`)               | evento, pagos, estadísticas, sociedad, portal    | `DataTable` (tarjetas en móvil)   |
+| Tarjeta de cifra (balance, % asistencia)                 | pagos, estadísticas                              | `StatCard`                        |
+| Estado con texto en inglés (`active`, `pending`, `paid`) | sociedad, pagos, portal, inventario, vacantes    | `StatusBadge` (traduce y colorea) |
+| Conmutador Voy / No voy                                  | inicio, evento                                   | `RsvpToggle`                      |
+| Formulario desplegable con «Nuevo»                       | inicio, comunicación, vacantes, sociedad         | `FormPanel` / hoja inferior       |
+| Estado vacío en texto gris                               | todas                                            | `EmptyState`                      |
+| Pestañas (enlaces o botones)                             | grupo, sociedad                                  | `TabNav`                          |
+| Avatar con iniciales y color por instrumento             | plano de escenario (solo ahí)                    | `Avatar`                          |
 
 ## 2. Tokens actuales
 
 Todo está en `app/assets/css/main.css` (258 líneas), sin escala de espaciado ni tipográfica.
 
-| Token        | Claro               | Oscuro     | Observaciones                                                         |
-| ------------ | ------------------- | ---------- | --------------------------------------------------------------------- |
-| `--bg`       | `#f6f4ef`           | `#14151a`  |                                                                       |
-| `--fg`       | `#1f2430`           | `#ececf1`  |                                                                       |
-| `--muted`    | `#6b7280`           | `#9ca3af`  |                                                                       |
-| `--brand`    | `#7c3aed`           | (igual)    | En oscuro, los enlaces violeta sobre `#14151a` dan ≈ 3,2:1: **no AA** |
-| `--card`     | `#fff`              | `#1d1f27`  |                                                                       |
-| `--line`     | `#e5e1d8`           | `#2d303b`  |                                                                       |
-| `--red`      | `#dc2626`           | (igual)    |                                                                       |
-| Tipografía   | `system-ui`         |            | Sin escala: `h1` del navegador, `0.875rem` para el texto secundario   |
-| Radios       | 6 px (controles), 8 px (filas), 10 px (tarjetas), 99 px (insignias) |   |                                                                       |
-| Sombras      | Ninguna             |            | Todo se separa con bordes de 1 px                                     |
-| PWA / Capacitor | `theme_color` y splash `#6c5ce7` |  | No coincide con `--brand` (`#7c3aed`)                                  |
-| Colores fijos | `#e8e8f0`, `#2e9e5b`, `#ccc` en `welcome.vue`; `hsl()` por instrumento en `StageEditor` | | Fuera de los tokens; no cambian en oscuro |
+| Token           | Claro                                                                                   | Oscuro    | Observaciones                                                         |
+| --------------- | --------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------- |
+| `--bg`          | `#f6f4ef`                                                                               | `#14151a` |                                                                       |
+| `--fg`          | `#1f2430`                                                                               | `#ececf1` |                                                                       |
+| `--muted`       | `#6b7280`                                                                               | `#9ca3af` |                                                                       |
+| `--brand`       | `#7c3aed`                                                                               | (igual)   | En oscuro, los enlaces violeta sobre `#14151a` dan ≈ 3,2:1: **no AA** |
+| `--card`        | `#fff`                                                                                  | `#1d1f27` |                                                                       |
+| `--line`        | `#e5e1d8`                                                                               | `#2d303b` |                                                                       |
+| `--red`         | `#dc2626`                                                                               | (igual)   |                                                                       |
+| Tipografía      | `system-ui`                                                                             |           | Sin escala: `h1` del navegador, `0.875rem` para el texto secundario   |
+| Radios          | 6 px (controles), 8 px (filas), 10 px (tarjetas), 99 px (insignias)                     |           |                                                                       |
+| Sombras         | Ninguna                                                                                 |           | Todo se separa con bordes de 1 px                                     |
+| PWA / Capacitor | `theme_color` y splash `#6c5ce7`                                                        |           | No coincide con `--brand` (`#7c3aed`)                                 |
+| Colores fijos   | `#e8e8f0`, `#2e9e5b`, `#ccc` en `welcome.vue`; `hsl()` por instrumento en `StageEditor` |           | Fuera de los tokens; no cambian en oscuro                             |
 
 ## 3. Problemas detectados
 
@@ -156,32 +156,32 @@ solo para estados. Todos los pares de texto cumplen AA en ambos temas (comprobad
 Cinco canvas de Claude Design generados en paralelo con el mismo brief y el mismo design system, cada página en
 escritorio 1440, tablet 834 y móvil 390, más variantes por rol, diálogos, estados y una artboard en oscuro por canvas.
 
-| Página / pieza | Diseño (canvas) | Componentes afectados |
-| --- | --- | --- |
-| `/login`, `/register` | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Entrar, Registro | `layouts/auth` (nuevo, dos paneles), `StaffMotif` (nuevo), `Field`, `Alert` |
-| `/pricing` | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Precios | `pages/pricing.vue`, `NumberStepper`, `PublicTopBar` |
-| `/s/[username]` | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Alta de socio | `pages/s/[username].vue`, `RadioCard` (nuevo) |
-| `/oauth/authorize` | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · OAuth | `pages/oauth/authorize.vue`, `RadioCard` |
-| `/` Mis agrupaciones | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Agrupaciones (+ crear, unirme, vacío, cargando, oscuro) | `pages/index.vue`, `GroupCard`, `AppDialog`, `Fab`, `EmptyState` |
-| `/welcome` | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Bienvenida | `pages/welcome.vue`, `utils/onboarding.ts` (iconos en lugar de emojis) |
-| `/account` | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Cuenta (+ revocar, sin push) | `pages/account.vue`, `SettingsSection`, `CopyField` |
-| `/notifications` | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Avisos (+ vacío, error) | `pages/notifications.vue` |
-| Layout y navegación | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Estructura (lateral, barra superior, barra inferior, cajón «Más») | `app.vue`, `AppSidebar`, `AppTopbar`, `AppBottomNav`, `AppIcon` (nuevos), `pages/groups/[id].vue` |
-| `/groups/[id]` Agenda | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Agenda (admin, músico, oscuro, vacío/cargando/error) | `groups/[id]/index.vue`, `DateTile`, `RsvpToggle`, `AttendanceBar`, `StatusBadge` |
-| Nuevo evento, «No voy», cancelar | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Nuevo evento, No voy, Cancelar | `EventForm` en `AppDialog`, `ConfirmDialog` (sustituyen a `prompt`/`confirm`) |
-| `/groups/[id]/events/[eventId]` | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Detalle (admin, músico, respuestas) | `events/[eventId].vue`, `RsvpToggle`, `Avatar`, pestañas |
-| Plano de colocación | [Repertorio y escenario](https://claude.ai/artifact/D6wyReJtz3JunP1szAPgHe) · Plano (escenario, pasacalle, eliminar) | `components/StageEditor.vue` |
-| `/groups/[id]/repertoire` | [Repertorio y escenario](https://claude.ai/artifact/D6wyReJtz3JunP1szAPgHe) · Repertorio (admin, músico, oscuro, estados) | `groups/[id]/repertoire.vue`, `AppDialog` |
-| `/groups/[id]/payments` | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Pagos (admin, músico) | `groups/[id]/payments.vue`, `StatCard`, `StatusBadge` |
-| `/groups/[id]/billing` | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Plan | `groups/[id]/billing.vue` |
-| `/groups/[id]/society` | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Sociedad (5 pestañas, oscuro, diálogos) | `groups/[id]/society.vue`, `AppDialog`, `ConfirmDialog` |
-| `/portal` | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Mi sociedad | `pages/portal.vue` |
-| `/groups/[id]/members` | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Músicos (admin, músico, permisos, oscuro) | `groups/[id]/members.vue`, `Avatar` |
-| `/groups/[id]/communications` | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Comunicación | `groups/[id]/communications.vue` |
-| `/groups/[id]/offers` | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Vacantes | `groups/[id]/offers.vue` |
-| `/offers` Bolsa | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Bolsa | `pages/offers.vue` |
-| `/groups/[id]/stats` | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Estadísticas | `groups/[id]/stats.vue`, `StatCard` |
-| `/groups/[id]/inventory` | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Inventario | `groups/[id]/inventory.vue` |
+| Página / pieza                   | Diseño (canvas)                                                                                                                              | Componentes afectados                                                                             |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `/login`, `/register`            | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Entrar, Registro                                            | `layouts/auth` (nuevo, dos paneles), `StaffMotif` (nuevo), `Field`, `Alert`                       |
+| `/pricing`                       | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Precios                                                     | `pages/pricing.vue`, `NumberStepper`, `PublicTopBar`                                              |
+| `/s/[username]`                  | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Alta de socio                                               | `pages/s/[username].vue`, `RadioCard` (nuevo)                                                     |
+| `/oauth/authorize`               | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · OAuth                                                       | `pages/oauth/authorize.vue`, `RadioCard`                                                          |
+| `/` Mis agrupaciones             | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Agrupaciones (+ crear, unirme, vacío, cargando, oscuro)     | `pages/index.vue`, `GroupCard`, `AppDialog`, `Fab`, `EmptyState`                                  |
+| `/welcome`                       | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Bienvenida                                                  | `pages/welcome.vue`, `utils/onboarding.ts` (iconos en lugar de emojis)                            |
+| `/account`                       | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Cuenta (+ revocar, sin push)                                | `pages/account.vue`, `SettingsSection`, `CopyField`                                               |
+| `/notifications`                 | [Públicas, acceso y cuenta](https://claude.ai/artifact/PnzvvyDEP65P2qRUFboKga) · Avisos (+ vacío, error)                                     | `pages/notifications.vue`                                                                         |
+| Layout y navegación              | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Estructura (lateral, barra superior, barra inferior, cajón «Más») | `app.vue`, `AppSidebar`, `AppTopbar`, `AppBottomNav`, `AppIcon` (nuevos), `pages/groups/[id].vue` |
+| `/groups/[id]` Agenda            | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Agenda (admin, músico, oscuro, vacío/cargando/error)              | `groups/[id]/index.vue`, `DateTile`, `RsvpToggle`, `AttendanceBar`, `StatusBadge`                 |
+| Nuevo evento, «No voy», cancelar | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Nuevo evento, No voy, Cancelar                                    | `EventForm` en `AppDialog`, `ConfirmDialog` (sustituyen a `prompt`/`confirm`)                     |
+| `/groups/[id]/events/[eventId]`  | [Agenda y asistencia](https://claude.ai/artifact/CSLkrCRZWPNZbGrx2pRSbc) · Detalle (admin, músico, respuestas)                               | `events/[eventId].vue`, `RsvpToggle`, `Avatar`, pestañas                                          |
+| Plano de colocación              | [Repertorio y escenario](https://claude.ai/artifact/D6wyReJtz3JunP1szAPgHe) · Plano (escenario, pasacalle, eliminar)                         | `components/StageEditor.vue`                                                                      |
+| `/groups/[id]/repertoire`        | [Repertorio y escenario](https://claude.ai/artifact/D6wyReJtz3JunP1szAPgHe) · Repertorio (admin, músico, oscuro, estados)                    | `groups/[id]/repertoire.vue`, `AppDialog`                                                         |
+| `/groups/[id]/payments`          | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Pagos (admin, músico)                                          | `groups/[id]/payments.vue`, `StatCard`, `StatusBadge`                                             |
+| `/groups/[id]/billing`           | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Plan                                                           | `groups/[id]/billing.vue`                                                                         |
+| `/groups/[id]/society`           | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Sociedad (5 pestañas, oscuro, diálogos)                        | `groups/[id]/society.vue`, `AppDialog`, `ConfirmDialog`                                           |
+| `/portal`                        | [Pagos, plan y sociedad](https://claude.ai/artifact/8XV4GJ6EE73fwiJb8iLMYn) · Mi sociedad                                                    | `pages/portal.vue`                                                                                |
+| `/groups/[id]/members`           | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Músicos (admin, músico, permisos, oscuro)                                   | `groups/[id]/members.vue`, `Avatar`                                                               |
+| `/groups/[id]/communications`    | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Comunicación                                                                | `groups/[id]/communications.vue`                                                                  |
+| `/groups/[id]/offers`            | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Vacantes                                                                    | `groups/[id]/offers.vue`                                                                          |
+| `/offers` Bolsa                  | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Bolsa                                                                       | `pages/offers.vue`                                                                                |
+| `/groups/[id]/stats`             | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Estadísticas                                                                | `groups/[id]/stats.vue`, `StatCard`                                                               |
+| `/groups/[id]/inventory`         | [Comunidad](https://claude.ai/artifact/EJK5qjgKpdu3pEdZsnNY5z) · Inventario                                                                  | `groups/[id]/inventory.vue`                                                                       |
 
 ### Revisión de coherencia
 
@@ -234,14 +234,14 @@ Rama `feature/rediseno-ui`, en este orden: tokens y tema → componentes compart
 
 Capturas completas en `docs/screenshots/before/` y `docs/screenshots/after/` (`<vista>-<desktop|tablet|mobile>-<light|dark>.webp`).
 
-| Vista | Antes | Después |
-| --- | --- | --- |
-| Agenda (escritorio) | ![](screenshots/before/group-home-desktop-light.webp) | ![](screenshots/after/group-home-desktop-light.webp) |
-| Agenda (móvil) | ![](screenshots/before/group-home-mobile-light.webp) | ![](screenshots/after/group-home-mobile-light.webp) |
+| Vista               | Antes                                                  | Después                                               |
+| ------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| Agenda (escritorio) | ![](screenshots/before/group-home-desktop-light.webp)  | ![](screenshots/after/group-home-desktop-light.webp)  |
+| Agenda (móvil)      | ![](screenshots/before/group-home-mobile-light.webp)   | ![](screenshots/after/group-home-mobile-light.webp)   |
 | Evento (escritorio) | ![](screenshots/before/event-admin-desktop-light.webp) | ![](screenshots/after/event-admin-desktop-light.webp) |
-| Músicos (tablet) | ![](screenshots/before/members-tablet-light.webp) | ![](screenshots/after/members-tablet-light.webp) |
-| Sociedad (oscuro) | ![](screenshots/before/society-desktop-dark.webp) | ![](screenshots/after/society-desktop-dark.webp) |
-| Entrar (escritorio) | ![](screenshots/before/login-desktop-light.webp) | ![](screenshots/after/login-desktop-light.webp) |
+| Músicos (tablet)    | ![](screenshots/before/members-tablet-light.webp)      | ![](screenshots/after/members-tablet-light.webp)      |
+| Sociedad (oscuro)   | ![](screenshots/before/society-desktop-dark.webp)      | ![](screenshots/after/society-desktop-dark.webp)      |
+| Entrar (escritorio) | ![](screenshots/before/login-desktop-light.webp)       | ![](screenshots/after/login-desktop-light.webp)       |
 
 ### Desviaciones respecto a los diseños
 

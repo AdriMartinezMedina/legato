@@ -7,7 +7,7 @@
 //   --out        carpeta de salida (por defecto docs/screenshots/current)
 //   --webp       guarda en WebP (para README y portfolio); sin él, PNG
 //   --only       solo las capturas con esos nombres (p. ej. group-home,event-admin)
-//   --no-mutate  no registra el cliente OAuth de prueba (para usarlo contra la demo pública)
+//   --no-mutate  no registra el cliente OAuth de prueba (para usarlo contra una instalación real)
 //   --max-width  reduce las imágenes más anchas (por defecto 1600 px)
 //   --full       captura la página entera (por defecto, solo la primera pantalla y media)
 //

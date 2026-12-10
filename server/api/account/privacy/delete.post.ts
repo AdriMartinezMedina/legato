@@ -3,7 +3,6 @@ import { z } from 'zod'
 /** Derecho de supresión (art. 17 RGPD): borra la cuenta y anonimiza el historial que queda. */
 export default defineEventHandler(async (event) => {
   const { user } = requireSession(event)
-  forbidDemoAccount(user)
   const { password } = await parseBody(
     event,
     z.object({

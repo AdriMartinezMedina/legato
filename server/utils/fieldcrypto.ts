@@ -10,7 +10,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
  * - `LEGATO_ENCRYPTION_KEY`: la actual (32 bytes en base64 o en hex). Es la que debe usarse en producción.
  * - `LEGATO_ENCRYPTION_KEYS_OLD`: anteriores, separadas por comas, solo para descifrar.
  * - Sin `LEGATO_ENCRYPTION_KEY` se genera una y se guarda en la BD (`app_config`). Sirve para
- *   desarrollo y la demo, pero no protege ante una copia de la BD. Al definir la variable, los datos
+ *   desarrollo, pero no protege ante una copia de la BD. Al definir la variable, los datos
  *   se vuelven a cifrar con ella y la clave guardada en la BD se borra.
  */
 const PREFIX = 'enc:v1:'

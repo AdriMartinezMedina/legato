@@ -1,14 +1,5 @@
 <template>
   <AuthLayout title="Entrar en Legato" subtitle="Accede a tus agrupaciones, ensayos y partituras.">
-    <div v-if="demo" class="notice">
-      <AppIcon name="info" />
-      <div class="stack-sm">
-        <span>Demo con datos de ejemplo (se reinician periódicamente).</span>
-        <button type="button" class="btn btn--sm" @click="fillDemo">
-          Usar admin@legato.demo / legato-demo
-        </button>
-      </div>
-    </div>
     <p v-if="useRoute().query.deleted" class="notice notice--success" role="status">
       <AppIcon name="check" />Tu cuenta se ha borrado. Gracias por usar Legato.
     </p>
@@ -48,11 +39,6 @@
 
 <script setup lang="ts">
 const { user } = useAuth()
-const demo = useRuntimeConfig().public.demo
-function fillDemo() {
-  email.value = 'admin@legato.demo'
-  password.value = 'legato-demo'
-}
 const next = computed(() => String(useRoute().query.next ?? '/'))
 const email = ref(''),
   password = ref(''),

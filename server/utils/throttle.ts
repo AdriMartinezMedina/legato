@@ -4,7 +4,7 @@ import type { H3Event } from 'h3'
  * Límites de peticiones (ventana fija).
  *
  * Por defecto el contador vive en la base de datos (tabla `rate_limits`), así que lo comparten todas las instancias
- * que usen la misma BD: la demo en Vercel con Turso, o varias réplicas detrás de un balanceador. Cada comprobación es
+ * que usen la misma BD: producción en Vercel con Turso, o varias réplicas detrás de un balanceador. Cada comprobación es
  * un único UPSERT atómico. Con LEGATO_RATE_LIMIT_STORE=memory se usa un contador por proceso (una sola instancia,
  * o pruebas). Las ventanas caducadas se borran en `purgeExpired()`.
  */

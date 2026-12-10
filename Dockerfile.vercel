@@ -1,9 +1,6 @@
-# Imagen de Vercel (Container runtime) para la demo pública y para producción: los dos proyectos de Vercel
-# construyen este archivo. La BD es la de TURSO_DATABASE_URL y TURSO_AUTH_TOKEN (integración de Turso),
-# compartida por todas las instancias. scripts/vercel-start.mjs decide al arrancar:
-# - demo (NUXT_PUBLIC_DEMO=1 en el proyecto): datos de ejemplo; sin Turso cae a un archivo efímero en /tmp.
-# - producción (sin NUXT_PUBLIC_DEMO): no arranca sin BD remota, para no perder datos.
-# Por defecto la imagen es de producción: si a la demo le faltara su variable, saldría vacía, nunca al revés.
+# Imagen de producción en Vercel (Container runtime). La BD es la de TURSO_DATABASE_URL y TURSO_AUTH_TOKEN
+# (integración de Turso), compartida por todas las instancias. scripts/vercel-start.mjs no arranca sin BD
+# remota, para no perder datos.
 FROM node:24-slim AS build
 WORKDIR /app
 COPY package*.json ./

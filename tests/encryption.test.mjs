@@ -158,39 +158,6 @@ test('sin variable se usa una clave guardada en la BD, que se borra al pasar a l
   )
 })
 
-test('el reinicio de la demo conserva la clave: los IBAN de ejemplo se leen tras reiniciar', async () => {
-  s.stop()
-  s = await start('encryption-demo', { LEGATO_DEMO_RESET_TOKEN: 'reset', NUXT_PUBLIC_DEMO: '1' })
-  const keyBefore = s
-    .sql()
-    .prepare(`SELECT value FROM app_config WHERE key = 'encryption_key'`)
-    .get()
-  const r = await s.api('/api/demo/reset', {
-    method: 'POST',
-    headers: { 'x-demo-reset-token': 'reset' },
-  })
-  assert.equal(r.status, 200, JSON.stringify(r.json))
-  const keyAfter = s
-    .sql()
-    .prepare(`SELECT value FROM app_config WHERE key = 'encryption_key'`)
-    .get()
-  assert.equal(keyAfter.value, keyBefore.value)
-  const ibans = s.sql().prepare('SELECT iban FROM sepa_mandates').all()
-  assert.ok(ibans.length > 0)
-  assert.ok(ibans.every((m) => m.iban.startsWith(`enc:v1:${idOf(keyAfter.value)}:`)))
-
-  s.stop()
-  s = await start('encryption-demo', {}, true)
-  const login = await s.api('/api/auth/login', {
-    method: 'POST',
-    body: { email: 'admin@legato.demo', password: 'legato-demo' },
-  })
-  const gid = s.sql().prepare('SELECT group_id FROM sepa_mandates LIMIT 1').get().group_id
-  const members = await s.api(`/api/groups/${gid}/society/members`, { cookie: login.cookie })
-  assert.equal(members.status, 200)
-  assert.ok(members.json.data.some((m) => /^[A-Z]{2}\d{2}••••\d{4}$/.test(m.mandate?.iban ?? '')))
-})
-
 test('valida el formato de la clave', () => {
   assert.equal(parseEncryptionKey(K1).length, 32)
   assert.equal(parseEncryptionKey(K2).length, 32)

@@ -99,8 +99,8 @@ export function consumePasswordReset(token: string): string | null {
 const VERIFY_TTL_MS = 3 * 864e5
 
 /**
- * Solo se exige con un transporte de email configurado: sin él nadie podría verificar (desarrollo,
- * demo). Las cuentas creadas antes de esta función se dieron por verificadas al migrar.
+ * Solo se exige con un transporte de email configurado: sin él nadie podría verificar (desarrollo).
+ * Las cuentas creadas antes de esta función se dieron por verificadas al migrar.
  */
 export const emailVerificationRequired = () => mailTransport() !== null
 
@@ -203,16 +203,6 @@ export function requireSession(event: H3Event): { user: AuthUser; token: string 
 
 /** Identificador público de una sesión: nunca se expone el token de la cookie. */
 export const sessionId = (token: string) => sha256(token).slice(0, 16)
-
-/** En la demo pública, las cuentas de ejemplo no se pueden modificar (las comparten todos). */
-export function forbidDemoAccount(user: AuthUser) {
-  if (process.env.NUXT_PUBLIC_DEMO && user.email.endsWith('@legato.demo'))
-    throw createError({
-      statusCode: 403,
-      statusMessage:
-        'En la demo no se pueden cambiar los datos de acceso de las cuentas de ejemplo',
-    })
-}
 
 /** Comprueba la contraseña actual, con un límite de intentos por usuario. */
 export function requireCurrentPassword(user: AuthUser, password: string) {

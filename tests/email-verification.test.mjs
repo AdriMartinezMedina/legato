@@ -133,7 +133,7 @@ test('la página de verificación es pública', async () => {
   assert.equal(res.status, 200)
 })
 
-test('sin transporte de email no se exige verificar (desarrollo y demo)', async () => {
+test('sin transporte de email no se exige verificar (desarrollo)', async () => {
   const d = await startServer({ port: 3939, name: 'email-verification-off' })
   try {
     const u = await d.user('Uxue', { verified: false })

@@ -1,24 +1,11 @@
 # Despliegue de Legato
 
-## 0. Demo pública en Vercel
+## 0. Vercel: despliegues y limpieza
 
-La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile.vercel`](../Dockerfile.vercel):
+Legato no tiene demo pública: el único despliegue es producción en Vercel (§1.1), en
+[legato.adrianmartinezmedina.dev](https://legato.adrianmartinezmedina.dev). Para probar con datos de ejemplo, en local:
+`npm run dev` y `node scripts/seed.mjs`.
 
-- Misma build que producción. Vercel reparte las peticiones entre **varias instancias** del contenedor, así que la
-  BD no puede ser un archivo local: la demo usa **Turso** (libSQL, compatible con SQLite) con `TURSO_DATABASE_URL`
-  y `TURSO_AUTH_TOKEN` (las crea la integración de Turso; equivalen a `LEGATO_DB` y `LEGATO_DB_TOKEN`), compartida por todas. Sin esas variables cae a un archivo efímero en `/tmp` por instancia
-  (las sesiones se pierden al cambiar de instancia).
-- Al arrancar se cargan los datos de ejemplo si no existen (`scripts/demo-start.mjs` → `scripts/seed.mjs`, idempotente).
-  Mientras tanto, `server/middleware/demo-seeding.ts` responde 503 (con recarga automática) a las visitas.
-- `NUXT_PUBLIC_DEMO=1` muestra en `/login` un botón para entrar con la cuenta de demostración y hace que
-  `scripts/vercel-start.mjs` arranque en modo demo. La imagen es la misma que la de producción (§1.1), así que la demo
-  se distingue **solo** por sus variables de proyecto: `NUXT_PUBLIC_DEMO=1` y `LEGATO_MAIL_TRANSPORT=log`.
-- **Reinicio diario** (04:00 UTC, `.github/workflows/demo-reset.yml`): `POST /api/demo/reset` con la cabecera
-  `x-demo-reset-token` vacía la BD (salvo el catálogo de instrumentos) y vuelve a cargar los datos de ejemplo. Solo
-  existe si el proyecto de Vercel tiene `LEGATO_DEMO_RESET_TOKEN` (si no, 404); el mismo valor va en el secreto
-  `DEMO_RESET_TOKEN` del repositorio. También se lanza a mano desde la pestaña Actions.
-- Variables definidas en el proyecto de Vercel: `PORT=3000`, `LEGATO_BASE_URL` (URL pública), `NUXT_PUBLIC_DEMO=1`,
-  `LEGATO_MAIL_TRANSPORT=log`, `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` (integración del Marketplace de Vercel).
 - Cada push a `master` (al publicar una versión) despliega en producción. Las demás ramas no despliegan
   (`git.deploymentEnabled` en `vercel.json`): el plan Hobby permite 100 despliegues al día para toda la cuenta y el
   04/12/2026 las vistas previas lo agotaron. Para una vista previa puntual, `vercel` desde la CLI. Ver
@@ -29,8 +16,6 @@ La demo se sirve con el **Container runtime** de Vercel a partir de [`Dockerfile
   nuevas, de previews, se conservan). Corre también los lunes a las 05:00 UTC y a mano desde Actions. Necesita el
   secreto `VERCEL_TOKEN` (token de Vercel con acceso al equipo); sin él no hace nada.
 
-**No es un despliegue de producción**: para datos reales usa la sección 1.
-
 Legato es una única aplicación Node (Nuxt/Nitro) con base de datos SQLite en un archivo. Requiere **Node 24** (usa `node:sqlite`). Con un archivo SQLite funciona como **una sola instancia**: no la escales horizontalmente. Para varias instancias,
 apunta `LEGATO_DB` a una BD libSQL remota (Turso): los límites de peticiones, el turno de las tareas programadas y las
 colas de email y push se coordinan en esa BD compartida (§6.2).
@@ -39,27 +24,27 @@ colas de email y push se coordinan en esa BD compartida (§6.2).
 
 ### 1.1 En Vercel (recomendada)
 
-Es el despliegue de producción de la 1.0: un proyecto de Vercel **distinto del de la demo** (`legato-prod`), con la
-misma imagen ([`Dockerfile.vercel`](../Dockerfile.vercel)), su propia BD de Turso y los archivos en R2. Vercel reparte las
+Es el despliegue de producción de la 1.0: el proyecto de Vercel `legato-prod`, con la imagen
+[`Dockerfile.vercel`](../Dockerfile.vercel), su propia BD de Turso y los archivos en R2. Vercel reparte las
 peticiones entre varias instancias, que se coordinan en la BD (§6.2).
 
-| Pieza                          | Qué es                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Proyecto `legato-prod`         | Framework _Container_, región **`dub1`** (Dublín, junto a la BD), rama de producción `master`           |
-| BD Turso `legato-prod`         | Integración del Marketplace, región `dub1`, conectada solo al entorno _Production_. Nunca la de la demo |
-| Bucket R2 `legato-files`       | Partituras y documentos (§8.1), jurisdicción UE                                                         |
-| Cron de Vercel (`vercel.json`) | `GET /api/jobs/run` cada 5 minutos con `Authorization: Bearer $CRON_SECRET`                             |
+| Pieza                          | Qué es                                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| Proyecto `legato-prod`         | Framework _Container_, región **`dub1`** (Dublín, junto a la BD), rama de producción `master` |
+| BD Turso `legato-prod`         | Integración del Marketplace, región `dub1`, conectada solo al entorno _Production_            |
+| Bucket R2 `legato-files`       | Partituras y documentos (§8.1), jurisdicción UE                                               |
+| Cron de Vercel (`vercel.json`) | `GET /api/jobs/run` cada 5 minutos con `Authorization: Bearer $CRON_SECRET`                   |
 
 Las instancias se apagan tras unos minutos sin tráfico, así que el planificador interno no es fiable: en producción va
-`LEGATO_SCHEDULER=off` y las tareas las lanza el cron de Vercel. El cron se declara en `vercel.json`, que comparten los
-dos proyectos; en la demo, sin `CRON_SECRET`, la ruta responde 404 y la demo sigue con su planificador interno.
+`LEGATO_SCHEDULER=off` y las tareas las lanza el cron de Vercel. El cron se declara en `vercel.json`; sin `CRON_SECRET` la
+ruta responde 404.
 
 Variables del proyecto (entorno _Production_):
 
 | Variable                                                     | Valor                                                                           |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`                     | Las pone la integración de Turso al conectar la BD                              |
-| `LEGATO_BASE_URL`                                            | URL pública (`https://legato-prod.vercel.app` hasta tener dominio)              |
+| `LEGATO_BASE_URL`                                            | `https://legato.adrianmartinezmedina.dev`                                       |
 | `LEGATO_SCHEDULER`                                           | `off`                                                                           |
 | `CRON_SECRET`                                                | Aleatorio y largo; Vercel lo envía en las llamadas del cron                     |
 | `LEGATO_SECRET`, `LEGATO_ENCRYPTION_KEY`                     | Aleatorios (§4). Guarda la clave de cifrado también en tu gestor de contraseñas |
@@ -67,7 +52,7 @@ Variables del proyecto (entorno _Production_):
 | `LEGATO_S3_ACCESS_KEY_ID`, `LEGATO_S3_SECRET_ACCESS_KEY`     | Clave de R2 de lectura y escritura limitada a `legato-files`                    |
 | `LEGATO_LEGAL_*`, `LEGATO_MAIL_*`, `SENTRY_DSN`…             | Como en cualquier instalación (§4, §5, §6.1)                                    |
 
-**Sin `NUXT_PUBLIC_DEMO`.** Con ella, el arranque cargaría los datos de ejemplo. Sin BD remota, `scripts/vercel-start.mjs`
+Sin BD remota, `scripts/vercel-start.mjs`
 se niega a arrancar en vez de usar un archivo efímero.
 
 **Copias**: Turso guarda copias y permite restaurar a un momento anterior dentro del periodo de su plan (panel de Turso →
@@ -75,7 +60,7 @@ la BD → _Restore_). Litestream (§1.2) no se usa aquí.
 
 **Coste**: el proyecto se factura por uso (CPU activa, memoria e invocaciones) contra el saldo incluido en Vercel Pro;
 pon un límite en _Settings → Billing → Spend Management_. El plan gratuito de Turso lo comparten todas las BD de la
-cuenta (demo incluida).
+cuenta.
 
 ### 1.2 En un VPS con Docker, SQLite y Litestream
 
@@ -273,7 +258,7 @@ avisa como mucho una vez por hora y cola. Crea en Sentry una regla de alerta (em
 ### 6.2 Varias instancias
 
 Todo lo que antes vivía en la memoria del proceso se coordina ahora en la base de datos, así que varias instancias
-sobre la misma BD (la demo en Vercel con Turso, o réplicas detrás de un balanceador) se comportan como una sola:
+sobre la misma BD (producción en Vercel con Turso, o réplicas detrás de un balanceador) se comportan como una sola:
 
 - **Límites de peticiones** (login, registro, recuperación de contraseña, API v1...): un contador por clave en la
   tabla `rate_limits`, que se incrementa con un único `UPSERT` atómico. Los intentos se suman entre instancias.
@@ -386,7 +371,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 
 - **Guarda la clave en un gestor de secretos y fuera de las copias de la BD.** Una copia sin la clave no deja leer
   los IBAN, y sin la clave no hay forma de recuperarlos.
-- Sin la variable, Legato genera una clave y la guarda en la BD: vale para desarrollo y para la demo, pero no protege
+- Sin la variable, Legato genera una clave y la guarda en la BD: vale para desarrollo, pero no protege
   ante una copia de la base (en producción se avisa en el log). Al definir la variable, los datos se vuelven a cifrar con
   ella al arrancar y la clave guardada en la BD se borra.
 - **Rotar la clave**: pon la nueva en `LEGATO_ENCRYPTION_KEY` y la anterior en `LEGATO_ENCRYPTION_KEYS_OLD`, y
@@ -410,7 +395,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] HTTPS activo; `LEGATO_SECURE_COOKIES=1`, `LEGATO_HSTS=1` (imprescindible también para la PWA y las apps nativas)
 - [ ] `LEGATO_BASE_URL` con la URL pública correcta
 - [ ] `LEGATO_TRUST_PROXY=1` solo si el proxy sobrescribe `X-Forwarded-For`
-- [ ] Vercel: BD de Turso propia conectada solo a producción, sin `NUXT_PUBLIC_DEMO`, `LEGATO_SCHEDULER=off` y `CRON_SECRET`; restauración de Turso probada en una BD aparte
+- [ ] Vercel: BD de Turso propia conectada solo a producción, `LEGATO_SCHEDULER=off` y `CRON_SECRET`; restauración de Turso probada en una BD aparte
 - [ ] VPS: volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
 - [ ] `/api/health` vigilado por un monitor de disponibilidad
 - [ ] `SENTRY_DSN` (y `NUXT_PUBLIC_SENTRY_DSN`) con un error de prueba recibido y una regla de alerta para las colas atascadas (§6.1)

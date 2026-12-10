@@ -3,7 +3,6 @@ import { z } from 'zod'
 /** Cambia la contraseña con la actual, cierra el resto de sesiones y avisa por email. */
 export default defineEventHandler(async (event) => {
   const { user, token } = requireSession(event)
-  forbidDemoAccount(user)
   const b = await parseBody(
     event,
     z.object({ currentPassword: z.string().min(1), newPassword: registerSchema.shape.password }),
