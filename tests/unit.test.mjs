@@ -26,6 +26,7 @@ import { hitInMemory } from '../server/utils/throttle.ts'
 import { databaseProvider } from '../server/utils/legal.ts'
 import { secretMatches } from '../server/utils/cron.ts'
 import { reconnecting, addColumn } from '../server/utils/db.ts'
+import { resendKey } from '../server/utils/mail.ts'
 import { DatabaseSync } from 'node:sqlite'
 
 test('expandRecurrence: semanal, quincenal, mensual y límites', () => {
@@ -340,4 +341,22 @@ test('addColumn tolera que otra instancia añada la columna a la vez', () => {
   assert.equal(addColumn(racing, 't', 'a', 'TEXT'), false)
   assert.throws(() => addColumn(racing, 'no_existe', 'a', 'TEXT'), /no such table/)
   d.close()
+})
+
+test('la clave de Resend sale de LEGATO_RESEND_KEY o, si falta, de RESEND_API_KEY (integración de Vercel)', () => {
+  const saved = { a: process.env.LEGATO_RESEND_KEY, b: process.env.RESEND_API_KEY }
+  try {
+    delete process.env.LEGATO_RESEND_KEY
+    process.env.RESEND_API_KEY = 're_vercel'
+    assert.equal(resendKey(), 're_vercel')
+    process.env.LEGATO_RESEND_KEY = 're_propia'
+    assert.equal(resendKey(), 're_propia')
+  } finally {
+    for (const [k, v] of [
+      ['LEGATO_RESEND_KEY', saved.a],
+      ['RESEND_API_KEY', saved.b],
+    ])
+      if (v === undefined) delete process.env[k]
+      else process.env[k] = v
+  }
 })
