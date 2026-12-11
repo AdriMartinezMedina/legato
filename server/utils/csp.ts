@@ -18,10 +18,10 @@ export function cspMode(): CspMode {
 
 export const cspNonce = () => randomBytes(16).toString('base64')
 
-/** Origen al que el navegador envía los errores (NUXT_PUBLIC_SENTRY_DSN), para permitirlo en connect-src. */
+/** Origen al que el navegador envía los errores (browserSentryDsn), para permitirlo en connect-src. */
 function sentryOrigin() {
   try {
-    const dsn = process.env.NUXT_PUBLIC_SENTRY_DSN
+    const dsn = browserSentryDsn()
     return dsn ? ` ${new URL(dsn).origin}` : ''
   } catch {
     return ''
