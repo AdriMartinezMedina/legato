@@ -10,6 +10,12 @@ let sentry: SentryNode | null = null
 
 export const sentryDsn = () => process.env.SENTRY_DSN?.trim() || ''
 
+/**
+ * DSN del navegador: NUXT_PUBLIC_SENTRY_DSN o, si falta, el del servidor. La integración de Sentry en Vercel
+ * solo crea SENTRY_DSN; el DSN no es secreto (va en el código que descarga el navegador).
+ */
+export const browserSentryDsn = () => process.env.NUXT_PUBLIC_SENTRY_DSN?.trim() || sentryDsn()
+
 export async function initMonitoring() {
   const dsn = sentryDsn()
   if (!dsn || sentry) return

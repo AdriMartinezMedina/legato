@@ -228,7 +228,7 @@ export function subprocessors() {
       location: '—',
     })
   // Registro de errores (Sentry o compatible), del servidor o del navegador
-  const errorsDsn = sentryDsn() || process.env.NUXT_PUBLIC_SENTRY_DSN?.trim()
+  const errorsDsn = sentryDsn() || browserSentryDsn()
   if (errorsDsn) {
     const p = monitoringProvider(errorsDsn)
     out.push({

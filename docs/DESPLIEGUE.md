@@ -34,6 +34,7 @@ peticiones entre varias instancias, que se coordinan en la BD (§6.2).
 | BD Turso `legato-prod`         | Integración del Marketplace, región `dub1`, conectada solo al entorno _Production_                                                                                                                                                                                                                                                                           |
 | Bucket R2 `legato-files`       | Partituras y documentos (§8.1), jurisdicción UE                                                                                                                                                                                                                                                                                                              |
 | Resend `legato-mail`           | Integración del Marketplace, plan gratuito (3.000 emails al mes, 100 al día), región `eu-west-1`, dominio de envío `legato.adrianmartinezmedina.dev`. La integración añade en el DNS de Vercel los registros de envío (SPF) y DKIM; el de DMARC (`_dmarc.legato`) se añade a mano. Lo que pase del límite diario se queda en la cola y sale al día siguiente |
+| Sentry                         | Integración del Marketplace, plan Developer gratuito (5.000 errores al mes), datos en la región `de` (Alemania). Crea `SENTRY_DSN`, que usan el servidor y el navegador                                                                                                                                                                                      |
 | Cron de Vercel (`vercel.json`) | `GET /api/jobs/run` cada 5 minutos con `Authorization: Bearer $CRON_SECRET`                                                                                                                                                                                                                                                                                  |
 
 Las instancias se apagan tras unos minutos sin tráfico, así que el planificador interno no es fiable: en producción va
@@ -53,7 +54,8 @@ Variables del proyecto (entorno _Production_):
 | `LEGATO_S3_ACCESS_KEY_ID`, `LEGATO_S3_SECRET_ACCESS_KEY`     | Clave de R2 de lectura y escritura limitada a `legato-files`                    |
 | `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN`                      | Las pone la integración de Resend                                               |
 | `LEGATO_MAIL_TRANSPORT`, `LEGATO_MAIL_FROM`                  | `resend`, `Legato <notificaciones@legato.adrianmartinezmedina.dev>`             |
-| `LEGATO_LEGAL_*`, `SENTRY_DSN`…                              | Como en cualquier instalación (§4, §6.1)                                        |
+| `SENTRY_DSN` y demás `SENTRY_*`                              | Las pone la integración de Sentry                                               |
+| `LEGATO_LEGAL_*`…                                            | Como en cualquier instalación (§4, §6.1)                                        |
 
 Sin BD remota, `scripts/vercel-start.mjs`
 se niega a arrancar en vez de usar un archivo efímero.
@@ -156,7 +158,7 @@ Con proxy delante, define `LEGATO_TRUST_PROXY=1` (para que los límites usen la 
 | `LEGATO_JOIN_LIMIT`                                                     | Altas públicas de socios/hora/IP                                                                               | 10                                         |
 | `LEGATO_SCHEDULER`                                                      | `off` desactiva las tareas internas                                                                            | activo                                     |
 | `SENTRY_DSN`                                                            | Errores del servidor a Sentry/GlitchTip (§6.1)                                                                 | —                                          |
-| `NUXT_PUBLIC_SENTRY_DSN`                                                | Errores del navegador (se añade a `connect-src` de la CSP)                                                     | —                                          |
+| `NUXT_PUBLIC_SENTRY_DSN`                                                | Errores del navegador (se añade a `connect-src` de la CSP)                                                     | el de `SENTRY_DSN`                         |
 | `SENTRY_ENVIRONMENT`, `NUXT_PUBLIC_SENTRY_ENVIRONMENT`                  | Entorno en Sentry (`production`, `staging`...)                                                                 | `NODE_ENV` / `production`                  |
 | `LEGATO_LOG_FORMAT`, `LEGATO_LOG_LEVEL`                                 | `json` o `pretty`; nivel mínimo `debug`, `info`, `warn` o `error`                                              | `json` en producción; `info`               |
 | `LEGATO_ACCESS_LOG`                                                     | `1` registra cada petición                                                                                     | desactivado                                |
@@ -239,7 +241,7 @@ devuelven en el cuerpo. Con `LEGATO_TRUST_PROXY=1` se respeta el que mande el pr
 a punta.
 
 **Errores (Sentry o GlitchTip).** Con `SENTRY_DSN`, los errores 5xx del servidor y las excepciones no capturadas se
-envían con su `requestId`, método y ruta; con `NUXT_PUBLIC_SENTRY_DSN` (puede ser el mismo proyecto u otro), también
+envían con su `requestId`, método y ruta; con `NUXT_PUBLIC_SENTRY_DSN` (si falta, el de `SENTRY_DSN`; puede ser otro proyecto), también
 los del navegador. Solo errores: ni trazas de rendimiento ni grabación de sesiones. No se recogen usuario, cookies,
 cabeceras, cuerpos ni parámetros de la URL, y los textos se limpian antes de salir. El SDK del navegador solo se
 descarga si hay DSN. Para datos en la UE usa la región europea de Sentry (`*.de.sentry.io`) o
@@ -401,7 +403,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 - [ ] Vercel: BD de Turso propia conectada solo a producción, `LEGATO_SCHEDULER=off` y `CRON_SECRET`; restauración de Turso probada en una BD aparte
 - [ ] VPS: volumen persistente para `LEGATO_DB` y `LITESTREAM_REPLICA_URL` definida (bucket privado, clave solo para él); restauración probada en un servidor aparte
 - [ ] `/api/health` vigilado por un monitor de disponibilidad
-- [ ] `SENTRY_DSN` (y `NUXT_PUBLIC_SENTRY_DSN`) con un error de prueba recibido y una regla de alerta para las colas atascadas (§6.1)
+- [ ] `SENTRY_DSN` (el navegador lo usa si no hay `NUXT_PUBLIC_SENTRY_DSN`) con un error de prueba recibido y una regla de alerta para las colas atascadas (§6.1)
 - [ ] VPS: secretos de solo lectura del workflow de restauración mensual definidos y una primera ejecución manual en verde
 - [ ] `LEGATO_S3_*` definidas con un bucket **privado** para partituras y documentos (versionado activado si el proveedor lo permite)
 - [ ] `LEGATO_CRON_SECRET` largo y aleatorio (o planificador interno activo)
