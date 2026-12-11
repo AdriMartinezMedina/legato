@@ -3,6 +3,10 @@
  * configurado. Con LEGATO_ACCESS_LOG=1 se registra además cada petición (método, ruta sin query, estado y duración).
  */
 export default defineNitroPlugin((nitroApp) => {
+  // El navegador usa el DSN del servidor si no tiene uno propio (integración de Sentry en Vercel). La
+  // configuración pública de cada petición se lee de las variables de entorno, así que basta con definirla.
+  if (!process.env.NUXT_PUBLIC_SENTRY_DSN && sentryDsn())
+    process.env.NUXT_PUBLIC_SENTRY_DSN = sentryDsn()
   initMonitoring().catch((e) => logger.error('No se pudo iniciar Sentry', { err: e }))
 
   nitroApp.hooks.hook('error', (error, { event }) => {

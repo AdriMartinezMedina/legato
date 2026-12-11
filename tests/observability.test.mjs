@@ -29,8 +29,8 @@ before(async () => {
     name: 'observability',
     env: {
       LEGATO_CRON_SECRET: SECRET,
+      // Solo el del servidor, como la integración de Vercel: el navegador lo hereda
       SENTRY_DSN: DSN,
-      NUXT_PUBLIC_SENTRY_DSN: DSN,
       LEGATO_TRUST_PROXY: '1',
       // Transporte que siempre falla: los emails se quedan pendientes
       LEGATO_MAIL_TRANSPORT: 'webhook',
