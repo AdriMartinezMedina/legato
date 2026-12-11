@@ -178,6 +178,17 @@ function storageProvider(endpoint: string) {
   return host
 }
 
+/** Ubicación de los archivos: solo se sabe con certeza en la jurisdicción UE de R2 (`<cuenta>.eu.r2…`). */
+export function storageLocation(endpoint: string) {
+  try {
+    return new URL(endpoint).host.endsWith('.eu.r2.cloudflarestorage.com')
+      ? 'UE (jurisdicción UE de R2)'
+      : '—'
+  } catch {
+    return '—'
+  }
+}
+
 /** Turso como base de datos remota: su región sale del host (p. ej. `….aws-eu-west-1.turso.io`). */
 export function databaseProvider(url: string) {
   let host: string
@@ -225,7 +236,9 @@ export function subprocessors() {
           : files
             ? 'Almacenamiento de partituras y documentos'
             : 'Copias de seguridad de la base de datos',
-      location: '—',
+      location: storageLocation(
+        (files ? process.env.LEGATO_S3_ENDPOINT : process.env.LITESTREAM_ENDPOINT) ?? '',
+      ),
     })
   // Registro de errores (Sentry o compatible), del servidor o del navegador
   const errorsDsn = sentryDsn() || browserSentryDsn()

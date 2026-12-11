@@ -23,7 +23,7 @@ import {
 } from '../server/utils/apiauth.ts'
 import { zonedToEpoch } from '../server/utils/notify.ts'
 import { hitInMemory } from '../server/utils/throttle.ts'
-import { databaseProvider } from '../server/utils/legal.ts'
+import { databaseProvider, storageLocation } from '../server/utils/legal.ts'
 import { secretMatches } from '../server/utils/cron.ts'
 import { reconnecting, addColumn } from '../server/utils/db.ts'
 import { resendKey } from '../server/utils/mail.ts'
@@ -359,4 +359,14 @@ test('la clave de Resend sale de LEGATO_RESEND_KEY o, si falta, de RESEND_API_KE
       if (v === undefined) delete process.env[k]
       else process.env[k] = v
   }
+})
+
+test('la ubicación de los archivos solo se afirma con la jurisdicción UE de R2', () => {
+  assert.equal(
+    storageLocation('https://abc.eu.r2.cloudflarestorage.com'),
+    'UE (jurisdicción UE de R2)',
+  )
+  assert.equal(storageLocation('https://abc.r2.cloudflarestorage.com'), '—')
+  assert.equal(storageLocation('https://s3.eu-west-1.amazonaws.com'), '—')
+  assert.equal(storageLocation(''), '—')
 })
