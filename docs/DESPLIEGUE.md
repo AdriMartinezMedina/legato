@@ -28,12 +28,13 @@ Es el despliegue de producción de la 1.0: el proyecto de Vercel `legato-prod`, 
 [`Dockerfile.vercel`](../Dockerfile.vercel), su propia BD de Turso y los archivos en R2. Vercel reparte las
 peticiones entre varias instancias, que se coordinan en la BD (§6.2).
 
-| Pieza                          | Qué es                                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| Proyecto `legato-prod`         | Framework _Container_, región **`dub1`** (Dublín, junto a la BD), rama de producción `master` |
-| BD Turso `legato-prod`         | Integración del Marketplace, región `dub1`, conectada solo al entorno _Production_            |
-| Bucket R2 `legato-files`       | Partituras y documentos (§8.1), jurisdicción UE                                               |
-| Cron de Vercel (`vercel.json`) | `GET /api/jobs/run` cada 5 minutos con `Authorization: Bearer $CRON_SECRET`                   |
+| Pieza                          | Qué es                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Proyecto `legato-prod`         | Framework _Container_, región **`dub1`** (Dublín, junto a la BD), rama de producción `master`                                                                                                                                                                                                                                                                |
+| BD Turso `legato-prod`         | Integración del Marketplace, región `dub1`, conectada solo al entorno _Production_                                                                                                                                                                                                                                                                           |
+| Bucket R2 `legato-files`       | Partituras y documentos (§8.1), jurisdicción UE                                                                                                                                                                                                                                                                                                              |
+| Resend `legato-mail`           | Integración del Marketplace, plan gratuito (3.000 emails al mes, 100 al día), región `eu-west-1`, dominio de envío `legato.adrianmartinezmedina.dev`. La integración añade en el DNS de Vercel los registros de envío (SPF) y DKIM; el de DMARC (`_dmarc.legato`) se añade a mano. Lo que pase del límite diario se queda en la cola y sale al día siguiente |
+| Cron de Vercel (`vercel.json`) | `GET /api/jobs/run` cada 5 minutos con `Authorization: Bearer $CRON_SECRET`                                                                                                                                                                                                                                                                                  |
 
 Las instancias se apagan tras unos minutos sin tráfico, así que el planificador interno no es fiable: en producción va
 `LEGATO_SCHEDULER=off` y las tareas las lanza el cron de Vercel. El cron se declara en `vercel.json`; sin `CRON_SECRET` la
@@ -50,7 +51,9 @@ Variables del proyecto (entorno _Production_):
 | `LEGATO_SECRET`, `LEGATO_ENCRYPTION_KEY`                     | Aleatorios (§4). Guarda la clave de cifrado también en tu gestor de contraseñas |
 | `LEGATO_S3_ENDPOINT`, `LEGATO_S3_BUCKET`, `LEGATO_S3_REGION` | `https://<cuenta>.eu.r2.cloudflarestorage.com`, `legato-files`, `auto`          |
 | `LEGATO_S3_ACCESS_KEY_ID`, `LEGATO_S3_SECRET_ACCESS_KEY`     | Clave de R2 de lectura y escritura limitada a `legato-files`                    |
-| `LEGATO_LEGAL_*`, `LEGATO_MAIL_*`, `SENTRY_DSN`…             | Como en cualquier instalación (§4, §5, §6.1)                                    |
+| `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN`                      | Las pone la integración de Resend                                               |
+| `LEGATO_MAIL_TRANSPORT`, `LEGATO_MAIL_FROM`                  | `resend`, `Legato <notificaciones@legato.adrianmartinezmedina.dev>`             |
+| `LEGATO_LEGAL_*`, `SENTRY_DSN`…                              | Como en cualquier instalación (§4, §6.1)                                        |
 
 Sin BD remota, `scripts/vercel-start.mjs`
 se niega a arrancar en vez de usar un archivo efímero.
@@ -192,7 +195,7 @@ Los emails se encolan en `email_outbox` y los envía el planificador (o `POST /a
 | Transporte | Variables                                                                                                                    | Notas                                                                                                     |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `smtp`     | `LEGATO_SMTP_URL` (`smtps://usuario:clave@smtp.ejemplo.com:465` o `smtp://…:587` con STARTTLS)                               | Cualquier proveedor: OVH, Google Workspace, SES, Mailgun… Usa `nodemailer`                                |
-| `resend`   | `LEGATO_RESEND_KEY`                                                                                                          | API HTTP de Resend                                                                                        |
+| `resend`   | `LEGATO_RESEND_KEY` o `RESEND_API_KEY` (integración de Resend en Vercel)                                                     | API HTTP de Resend                                                                                        |
 | `postmark` | `LEGATO_POSTMARK_TOKEN`, opcionales `LEGATO_POSTMARK_STREAM` (`outbound`) y `LEGATO_POSTMARK_BROADCAST_STREAM` (`broadcast`) | Los avisos y comunicados van por el stream de envíos masivos                                              |
 | `webhook`  | `LEGATO_MAIL_WEBHOOK`                                                                                                        | POST JSON `{from,to,subject,text,html,headers}`. Es el valor por defecto si solo está definido el webhook |
 | `log`      | —                                                                                                                            | Solo escribe destinatario y asunto en el log (desarrollo y tests)                                         |
