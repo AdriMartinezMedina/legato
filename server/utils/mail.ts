@@ -212,6 +212,9 @@ export function fromHeader(senderName?: string | null) {
   return `"${name} vía Legato" <${address}>`
 }
 
+/** Clave de Resend: LEGATO_RESEND_KEY o, si no, la que pone la integración de Vercel (RESEND_API_KEY). */
+export const resendKey = () => process.env.LEGATO_RESEND_KEY || process.env.RESEND_API_KEY
+
 const apiBase = (fallback: string) =>
   (process.env.LEGATO_MAIL_API_BASE || fallback).replace(/\/$/, '')
 
@@ -252,7 +255,7 @@ async function deliver(
           method: 'POST',
           headers: {
             'content-type': 'application/json',
-            authorization: `Bearer ${process.env.LEGATO_RESEND_KEY}`,
+            authorization: `Bearer ${resendKey()}`,
           },
           body: JSON.stringify({
             from: m.from,
