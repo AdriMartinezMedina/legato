@@ -1,6 +1,6 @@
 {
   "name": "legato",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "description": "Gestión para bandas, coros y orquestas: eventos, asistencia, repertorio, pagos, sociedad musical (SEPA), API REST y servidor MCP.",
